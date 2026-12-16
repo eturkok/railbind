@@ -3,6 +3,8 @@
 <p align="center"><strong>Bir politika yazın. Aynı sürümü LLM’lere ve MCP araçlarına bağlayın.</strong></p>
 <p align="center"><a href="README.md">English</a> · <a href="docs/POLICIES.tr.md">Politika rehberi</a> · <a href="docs/MCP.tr.md">MCP</a> · <a href="docs/GATEWAY.tr.md">Gateway</a> · <a href="docs/PILOT.md">Üretim hazırlığı</a></p>
 
+<p align="center"><a href="https://github.com/eturkok/railbind/releases/latest">Son sürüm</a> · <a href="https://github.com/eturkok/railbind/releases/latest/download/RailBind_Demo.html">Çevrimdışı demo</a> · <a href="docs/RELEASING.md">İmza doğrulama</a> · <a href="LICENSE">Apache 2.0</a></p>
+
 ![İki rotada aynı guardrail ile girdi ve çıktı denetimi](docs/assets/railbind-flow.svg)
 
 Kimlik doğrulama, yetkilendirme, kota, kullanıcı ve araç izinleri ile gerekli onaylar gateway’lerde yürütülür. Yönetim ekranı da kendi gateway’i arkasında çalışır. RailBind kullanıcı hesabı veya erişim anahtarı yönetmez. Yalnızca içerik ve guardrail kararlarını uygular.
@@ -74,3 +76,14 @@ Bir embedding bağlantısını doğrulayıp eksik kaynağı engelleyen politikay
 Pilot ayarlarını sağladıktan sonra `.venv/bin/python scripts/pilot.py pilot.local.json` komutu üç gateway üzerinden işlev kontrollerini yürütür. `.venv/bin/python scripts/evaluate_dataset.py pilot.local.json synthetic.jsonl` komutu kuruma ait bağımsız sentetik veri setini değerlendirir. Bu araçlar erişim kararlarını gateway’lere bırakır.
 
 Yerel portları dış ağa açmayın. Yerel yanıtlar sabittir. Üretimde yönetim ve runtime ayrı çalışır. Kurulum başına PostgreSQL ve gerçek uç noktalar gerekir. Gateway’den geçmeyen isteklerin servise ulaşamadığını doğrulayın. [İşletim kılavuzundaki](docs/OPERATIONS.md) pilot kontrollerini tamamlayın.
+
+## Sürüm paketleri ve lisans
+
+[v0.7.0 sürümünden](https://github.com/eturkok/railbind/releases/tag/v0.7.0) derlenmiş yönetim arayüzünü içeren ZIP paketini, çevrimdışı demoyu, Linux AMD64 imajını ve Helm paketini indirebilirsiniz. Kurulumdan önce [imzayı ve SHA-256 listesini doğrulayın](docs/RELEASING.md). Canlı ortama geçerken imajı doğrulanmış digest ile sabitleyin.
+
+```sh
+docker pull ghcr.io/eturkok/railbind:0.7.0
+helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.7.0
+```
+
+RailBind [Apache Lisansı 2.0](LICENSE) ile yayımlanır. [Proje bildirimi](NOTICE) · [Üçüncü taraf lisansları](THIRD_PARTY_NOTICES.txt) · [Sürüm geçmişi](CHANGELOG.md)

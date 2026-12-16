@@ -2,7 +2,7 @@ FROM node:26-bookworm-slim AS console
 WORKDIR /app
 COPY web/package*.json web/
 RUN cd web && npm ci --no-fund --no-audit
-COPY THIRD_PARTY_NOTICES.txt .
+COPY LICENSE NOTICE THIRD_PARTY_NOTICES.txt ./
 COPY web/tsconfig.json web/build.mjs web/
 COPY web/src web/src
 COPY backend/railbind/seed.json backend/railbind/seed.json
@@ -17,6 +17,10 @@ COPY backend/requirements.lock .
 RUN python -m pip install --only-binary=:all: --no-cache-dir --prefix=/runtime -r requirements.lock
 
 FROM python-base AS app
+LABEL org.opencontainers.image.source="https://github.com/eturkok/railbind" \
+      org.opencontainers.image.title="RailBind" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.version="0.7.0"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /opt/railbind
 COPY --from=packages /runtime/ /usr/local/
@@ -24,6 +28,7 @@ RUN python -m pip check \
     && python -c "import fastapi, psycopg, sqlite3, uvicorn, pypdf" \
     && python -m pip uninstall -y pip \
     && rm -rf /usr/local/lib/python3.14/ensurepip
+COPY LICENSE NOTICE THIRD_PARTY_NOTICES.txt ./
 COPY backend/railbind ./backend/railbind
 COPY --from=console /app/web/dist ./web/dist
 USER 10001

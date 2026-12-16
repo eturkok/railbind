@@ -1,5 +1,5 @@
 import { build, context } from 'esbuild'
-import { mkdir, writeFile, copyFile, readdir, unlink } from 'node:fs/promises'
+import { mkdir, writeFile, readFile, readdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
 
 const assets = 'dist/assets'
@@ -43,7 +43,9 @@ async function publish(bundle) {
 <body><div id="root"></div><noscript>Enable JavaScript to use RailBind. RailBind için JavaScript'i etkinleştirin.</noscript></body>
 </html>`
   await writeFile('dist/index.html', html)
-  await copyFile('../THIRD_PARTY_NOTICES.txt', 'dist/assets/licenses.txt')
+  const notices = await Promise.all(['NOTICE', 'LICENSE', 'THIRD_PARTY_NOTICES.txt']
+    .map(file => readFile('../' + file, 'utf8')))
+  await writeFile('dist/assets/licenses.txt', notices.join('\n'))
   for (const name of await readdir(assets)) {
     if (
       /^(?:client|preferences|style)-[A-Z0-9]+\.(css|js)$/.test(name) &&

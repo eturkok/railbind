@@ -4,3 +4,9 @@ description: Tenant-scoped policy management, inference proxy and optional docum
 version: 0.7.0
 appVersion: "0.7.0"
 type: application
+home: https://github.com/eturkok/railbind
+sources:
+  - https://github.com/eturkok/railbind
+annotations:
+  org.opencontainers.image.source: https://github.com/eturkok/railbind
+  org.opencontainers.image.licenses: Apache-2.0

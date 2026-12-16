@@ -1,5 +1,7 @@
 **
 !Dockerfile
+!LICENSE
+!NOTICE
 !THIRD_PARTY_NOTICES.txt
 !backend/
 !backend/railbind/

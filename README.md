@@ -11,12 +11,15 @@
 
 <p align="center">
   <a href="https://github.com/eturkok/railbind/actions/workflows/verify.yaml"><img src="https://github.com/eturkok/railbind/actions/workflows/verify.yaml/badge.svg?branch=main" alt="Verify RailBind"></a>
+  <a href="https://github.com/eturkok/railbind/releases/latest"><img src="https://img.shields.io/github/v/release/eturkok/railbind?color=136eb5" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-167d70" alt="Apache 2.0"></a>
   <a href="docs/openapi.json"><img src="https://img.shields.io/badge/API-OpenAPI-167d70?style=flat" alt="OpenAPI"></a>
   <a href="deploy/railbind"><img src="https://img.shields.io/badge/deploy-Helm-3159b6?style=flat" alt="Helm chart"></a>
   <a href="README.tr.md"><img src="https://img.shields.io/badge/guide-TR-173558?style=flat" alt="Türkçe"></a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/eturkok/railbind/releases/latest">Downloads</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#one-rule-two-routes">Policy example</a> ·
   <a href="docs/CONSOLE.md">Console tour</a> ·
@@ -41,7 +44,11 @@ A support assistant answers a question in chat. A moment later, an MCP tool retr
 
 ## Quick start
 
-Use Python 3.14, Node.js 26, npm and Make on macOS or Linux.
+**Try it in your browser** · Download [RailBind_Demo.html](https://github.com/eturkok/railbind/releases/latest/download/RailBind_Demo.html) and open it locally. The demo uses in-memory examples.
+
+**Run the service** · The [release ZIP](https://github.com/eturkok/railbind/releases/download/v0.7.0/RailBind_v0.7.0.zip) includes the built React console. [Verify the download](docs/RELEASING.md), extract it and run `./run.sh` from the `railbind` folder with Python 3.14.
+
+**Develop from source** · Use Python 3.14, Node.js 26, npm and Make on macOS or Linux.
 
 ```sh
 git clone https://github.com/eturkok/railbind.git
@@ -118,10 +125,17 @@ Chat returns complete text responses. Streaming and multimodal requests are outs
 
 ## Kubernetes and OpenShift
 
+[GitHub Releases](https://github.com/eturkok/railbind/releases) includes both packages for offline transfer, a CycloneDX SBOM and signed checksums. The image targets Linux AMD64.
+
+```sh
+docker pull ghcr.io/eturkok/railbind:0.7.0
+helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.7.0
+```
+
 The [Helm chart](deploy/railbind) separates management, runtime and the optional document worker. A one-shot migration uses its own database account. Production starts with an empty destination catalog and requires verified PostgreSQL TLS.
 
 1. Configure gateway access, database roles, trust roots, network policies and pinned HTTPS destinations.
-2. Build and scan the image. Verify its digest, initialize the schema, then bring up the management console.
+2. [Verify the signed image and chart](docs/RELEASING.md), pin the image digest, initialize the schema and bring up the management console.
 3. Register the Guardian and a protected model or MCP server. Publish a guardrail and enable the runtime.
 4. Exercise the actual gateways, test rollback and inspect the release evidence before sending live traffic.
 
@@ -137,6 +151,11 @@ The [Helm chart](deploy/railbind) separates management, runtime and the optional
 | [OpenAPI](docs/openapi.json) | Generated schemas for management and runtime |
 | [Contributor guide](CONTRIBUTING.md) | How to change an adapter, policy or screen and test it |
 | [Turkish developer guide](docs/DEVELOPMENT.tr.md) | Local setup and a map of the codebase |
+| [Releases](docs/RELEASING.md) | Verify downloads and publish a version · [Changelog](CHANGELOG.md) |
 | [Third-party notices](THIRD_PARTY_NOTICES.txt) | Browser dependency notices |
 
 Run `make dev` for live development, `make check` for contracts and tests, and `make package` to build the source and console archive.
+
+## License
+
+RailBind is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and [third-party notices](THIRD_PARTY_NOTICES.txt) for bundled browser dependencies.

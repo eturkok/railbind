@@ -5,9 +5,14 @@ from pathlib import Path
 import re
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from release import verify_bundle, verify_version
+
 base = Path(__file__).resolve().parents[1]
+version, _ = verify_version(base, None)
 files = {
+    ".github/release-version", ".github/workflows/release.yaml",
     ".editorconfig", ".node-version", ".python-version", "Makefile", "pyproject.toml",
+    "LICENSE", "NOTICE", "CHANGELOG.md", "docs/RELEASING.md",
     "CONTRIBUTING.md", "docs/LOCAL.md", "docs/CONSOLE.md", "docs/PILOT.md",
     ".github/workflows/candidate.yaml", "deploy/postgres/grants.sql", "deploy/pilot/values.example.yaml", "deploy/pilot/checks.example.json", "docs/openapi.json", "docs/DEVELOPMENT.tr.md", "docs/POLICIES.tr.md", "docs/MCP.tr.md", "docs/GATEWAY.tr.md", "docs/ARCHITECTURE.md",
     ".github/workflows/compatibility.yaml", ".github/dependabot.yml", ".github/pull_request_template.md",
@@ -40,7 +45,6 @@ for name in ("local-load", "local-quality"):
 
 output = base / "dist"
 output.mkdir(exist_ok=True)
-version = json.loads((base / "web/package.json").read_text())["version"]
 archive = output / f"RailBind_v{version}.zip"
 temp = archive.with_suffix(".zip.part")
 with ZipFile(temp, "w", compression=ZIP_DEFLATED, compresslevel=9) as package:
@@ -54,5 +58,6 @@ with ZipFile(temp) as package:
     assert set(package.namelist()) == {"railbind/" + f for f in files}
     for name in ("run.sh", "RailBind.command", "scripts/check.sh"):
         assert (package.getinfo("railbind/" + name).external_attr >> 16) & 0o111
+verify_bundle(base, temp)
 temp.replace(archive)
 print(archive, len(files), "files", sha256(archive.read_bytes()).hexdigest())

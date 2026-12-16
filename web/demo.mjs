@@ -61,6 +61,8 @@ ${base.match(/<link rel="icon".*?>/)[0]}
 <noscript><p class="sample-strip">Static preview. Open this file in a browser with JavaScript enabled to run tests. · Etkileşim için dosyayı JavaScript açık bir tarayıcıda açın.</p></noscript>
 <div id="root">${fallback}</div>
 <script>${scripts[1]}</script>
+<pre hidden id="railbind-licenses">${(await readFile('dist/assets/licenses.txt', 'utf8'))
+  .replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</pre>
 </body></html>`
 await mkdir('../dist',{recursive:true})
 await writeFile('../dist/RailBind_Demo.html',html)
