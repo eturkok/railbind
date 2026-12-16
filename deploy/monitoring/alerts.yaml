@@ -40,3 +40,20 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: "The concurrency limit is rejecting requests. Check upstream latency and runtime capacity."
+      - alert: RailBindAuditDeliveryLag
+        expr: railbind_audit_oldest_seconds > 300
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Check relay replicas, collector receipts, certificate validity and writer capacity."
+      - alert: RailBindMissingToolOutcome
+        expr: railbind_audit_unresolved > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "Inspect /api/audit/status through the management gateway. Reconcile with the MCP owner before any retry."
+      - alert: RailBindAuditMonitoringGap
+        expr: railbind_audit_sample_ok == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "The admin process cannot measure delivery lag. Check database grants and reachability."

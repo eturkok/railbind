@@ -16,6 +16,10 @@ The AI Gateway handles model traffic. The MCP Gateway handles tool discovery and
 
 The runtime loads a compiled policy snapshot and keeps it throughout one request. A catalog update only affects future requests. Each policy family contributes at most one version. When two rules overlap at the same stage, block wins over monitor. An input block stops generation. An output block suppresses the answer. A failed mandatory check stops the request.
 
+## Audit path
+
+[Journal](../backend/railbind/journal.py) projects and persists metadata inside the caller's transaction. [Relay](../backend/railbind/relay.py) leases batches in a separate process, verifies per-event acknowledgements and has no model, tool or catalog privileges. [Audit operations](AUDIT.md) explains delivery, holds, failure recovery and the schema 2 migration.
+
 ## Active-active sites
 
 [Multi-DC deployments](MULTI_DC.md) run the gateway and runtime paths independently in each cluster. They share one writable catalog and event store. Each transaction checks the installation marker. A site compares the current writer digest before dispatch, downloads changed catalogs and rejects a lower revision or different content at an observed revision. Database promotion and traffic steering belong to the infrastructure.

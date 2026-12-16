@@ -1,10 +1,10 @@
-# Deploy and verify RailBind 0.9
+# Deploy and verify RailBind 0.10
 
 [Policy example](../deploy/policies/support.yaml) · [API contract](openapi.json) · [Multi-DC recovery](MULTI_DC.md) · [Pilot acceptance](PILOT.md)
 
-## Upgrade from 0.8
+## Upgrade from 0.8 or 0.9
 
-1. Back up PostgreSQL and verify the restore. Keep a copy of the previous chart, image digest, policy revision and SHA-256. No database DDL changes are required.
+1. Back up PostgreSQL and verify the restore. Keep a copy of the previous chart, image digest, policy revision and SHA-256. Drain all sites and complete the [schema 2 migration, grants and journal backfill](AUDIT.md) before restarting workloads.
 2. Keep management changes frozen at the management gateway while upgrading every replica. Explicitly set your gateway namespace and selectors. New chart examples use `ai-gateway`. Existing `MaaS` routes remain readable.
 3. Verify readiness at each replica and repeat the gateway smoke tests. Resume publications only once all replicas understand the new catalog fields. Older runtimes ignore route pauses. To roll back software, drain traffic and restore a compatible catalog before bringing back older replicas.
 4. Start with a synthetic route. Check the audit trail and all required output controls before expanding traffic. A paused route disappears from new runtime snapshots. An in-flight operation retains its binding. A single-site runtime can reuse its cache until the configured stale deadline. Drain the gateway first for immediate traffic stops.
@@ -73,7 +73,7 @@ RailBind creates OpenTelemetry API spans for HTTP, evaluation and audit. Provide
 
 ## Audit and retention
 
-Production writes allowlisted decision and catalog metadata to the application log after database commit. Forward structured records from the cluster log collector to the SIEM. Correlate by request ID, trace ID, tenant deployment and site. Configure immutable storage and retention outside RailBind.
+Production writes allowlisted decision and catalog metadata to the application log after database commit. Use the [dedicated relay](AUDIT.md) for acknowledged delivery. Keep cluster diagnostics separate. Correlate by request ID, trace ID, tenant deployment and site. Configure immutable storage and retention outside RailBind.
 
 For reconciliation, create a dedicated database reader and grant the permissions in [audit-reader.sql](../deploy/postgres/audit-reader.sql) using the psql variable `audit_reader`. Run the job with a TLS-verified `RB_AUDIT_DSN` supplied to this job alone. Use a protected output volume. Export a completed UTC day into a new directory.
 
@@ -82,7 +82,7 @@ For reconciliation, create a dedicated database reader and grant the permissions
 .venv/bin/python scripts/archive_audit.py verify /archive/2026-12-15
 ```
 
-Each read-only snapshot creates metadata-only JSONL plus a SHA-256 manifest and record counts. Sign the manifest with the organization's signing service and retain both objects under independent write protection. Verify that signature before trusting a restored manifest. A checksum alone cannot detect replacement of both files. Repeat recent windows into separate directories to capture late commits. Deduplicate by tenant and trace ID or catalog revision. Monitor export gaps before the hourly event purge set by `RB_RETENTION_DAYS` (default 30). A failed archive job does not stop the purge.
+Each read-only snapshot creates metadata-only JSONL plus a SHA-256 manifest and record counts. Sign the manifest with the organization's signing service and retain both objects under independent write protection. Verify that signature before trusting a restored manifest. A checksum alone cannot detect replacement of both files. Repeat recent windows into separate directories to capture late commits. Deduplicate by tenant and trace ID or catalog revision. Only a verified delivery receipt makes production rows eligible for cleanup. The independent daily export cannot release a row. If that additional archive is mandatory, apply a hold on every admin replica when reconciliation fails.
 
 ## Reproduce the checks
 

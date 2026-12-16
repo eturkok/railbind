@@ -78,3 +78,15 @@ textarea.mapping {
     font-size: 12px;
   }
 }
+
+.audit-delivery { padding: 16px 20px; margin-bottom: 16px; overflow-wrap: anywhere; }
+.audit-delivery dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+.audit-delivery dt { font-size: .9rem; color: var(--muted); }
+.audit-delivery dd { margin: 2px 0; font-size: 1.32rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.audit-delivery .late { color: var(--red); }
+.audit-delivery form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.audit-delivery input { flex: 1 1 18rem; min-width: 0; }
+.audit-delivery button { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+.audit-delivery details { border-top: 1px solid var(--hair); margin-top: 12px; padding-top: 10px; }
+.audit-delivery summary { cursor: pointer; color: var(--accent); }
+.audit-delivery pre { max-height: 20rem; overflow: auto; white-space: pre-wrap; }

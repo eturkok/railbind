@@ -61,3 +61,18 @@ for invalid in 'autoscaling.minReplicas=1' 'autoscaling.maxReplicas=1' 'autoscal
     exit 1
   fi
 done
+
+delivery=("${ops[@]}" --set relay.enabled=true --set relay.url=https://collector.example.org/audit \
+  --set 'relay.destinations[0].cidr=203.0.113.40/32' --set 'relay.destinations[0].port=443' --set audit.hold=true)
+helm template rb "$chart" "${delivery[@]}" > "$render"
+grep -q 'railbind.relay' "$render"
+grep -q 'RB_AUDIT_HOLD' "$render"
+test "$(grep -Fc '203.0.113.40/32' "$render")" -eq 1
+test "$(grep -Fc 'railbind-relay-mtls' "$render")" -eq 1
+for invalid in 'relay.url=http://sink.test/store' 'relay.replicas=0' 'relay.secret=railbind-migration' \
+               'relay.destinations[0].cidr=0.0.0.0/0' 'audit.retentionDays=0' 'audit.hold=unknown'; do
+  if helm template rb "$chart" "${delivery[@]}" --set "$invalid" >/dev/null 2>&1; then
+    echo "Unexpected acceptance of $invalid" >&2
+    exit 1
+  fi
+done

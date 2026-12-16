@@ -91,6 +91,13 @@ async function main() {
         await nav(name)
         await heading(name)
         await expectFit()
+        if (name === 'Decision logs') {
+          await page.getByText('Local audit journal', { exact: true }).waitFor()
+          await page.getByLabel('Request or trace ID').fill('a'.repeat(32))
+          await button('Find in journal').click()
+          await page.getByText('No matching records.', {exact: true}).waitFor()
+          await expectFit()
+        }
         if (name === 'Targets') {
           await button('Traffic').click()
           await dialog.getByRole('heading', { name: 'Shadow comparison' }).waitFor()

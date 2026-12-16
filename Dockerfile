@@ -20,7 +20,7 @@ FROM python-base AS app
 LABEL org.opencontainers.image.source="https://github.com/eturkok/railbind" \
       org.opencontainers.image.title="RailBind" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.version="0.9.0"
+      org.opencontainers.image.version="0.10.0"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /opt/railbind
 COPY --from=packages /runtime/ /usr/local/

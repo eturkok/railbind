@@ -6,7 +6,7 @@ from . import models, documents, policy_judge
 from .contracts import Fault
 from .correlation import request_id
 from .rules import local_signals
-from .telemetry import span
+from .telemetry import audit_failure, span
 from .functions import checked_text
 
 
@@ -187,7 +187,5 @@ class Run:
                 with span("railbind.audit"):
                     await run_in_threadpool(store.record, self.event)
             except Exception:
-                telemetry = getattr(store, "telemetry", None)
-                if telemetry and telemetry.enabled:
-                    telemetry.errors.inc()
+                audit_failure(store, self.event, "decision")
                 raise Fault("AUDIT_UNAVAILABLE", 503, self.event["trace_id"]) from None

@@ -95,7 +95,7 @@ async def dispatch(request, target, plan, rev, store):
         run.event["revision"] = rev
         trace = run.event["trace_id"]
         try:
-            result = await run.execute(tool_call(run, call.name, call.arguments), store)
+            result = await run.execute(tool_call(run, call.name, call.arguments, store=store), store)
         except Fault as exc:
             if exc.status == 422:
                 return error(key, -32602, exc.code, 400, trace)

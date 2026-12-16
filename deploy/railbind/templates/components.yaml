@@ -1,4 +1,7 @@
 {{- $root := . -}}
+{{- if or (not (kindIs "bool" .Values.audit.hold)) (not (regexMatch "^[1-9][0-9]{0,3}$" (toString .Values.audit.retentionDays))) (gt (int .Values.audit.retentionDays) 3650) }}
+{{- fail "Set audit.hold to a boolean and audit.retentionDays to 1..3650" }}
+{{- end }}
 {{- $dc := .Values.multiDC -}}
 {{- if $dc.enabled }}
 {{- if or (not (kindIs "slice" $dc.sites)) (lt (len $dc.sites) 2) (ne (len (uniq $dc.sites)) (len $dc.sites)) }}
@@ -144,6 +147,10 @@ spec:
             - name: RB_HOSTS
               value: {{ printf "localhost,127.0.0.1,%s,%s.%s.svc,%s" $name $name $root.Release.Namespace (required "hosts is required" $root.Values.hosts) | quote }}
             {{- if eq $role "admin" }}
+            - name: RB_AUDIT_HOLD
+              value: {{ $root.Values.audit.hold | quote }}
+            - name: RB_RETENTION_DAYS
+              value: {{ $root.Values.audit.retentionDays | quote }}
             - name: RB_PUBLIC_ORIGIN
               value: {{ required "publicOrigin must be HTTPS" $root.Values.publicOrigin | quote }}
             {{- end }}

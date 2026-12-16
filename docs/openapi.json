@@ -271,6 +271,21 @@
         "title": "Arguments",
         "type": "object"
       },
+      "AuditLookup": {
+        "additionalProperties": false,
+        "properties": {
+          "identifier": {
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Identifier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier"
+        ],
+        "title": "AuditLookup",
+        "type": "object"
+      },
       "Batch": {
         "additionalProperties": false,
         "properties": {
@@ -1613,7 +1628,7 @@
   },
   "info": {
     "title": "RailBind",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1710,6 +1725,64 @@
           }
         },
         "summary": "Action",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/audit/lookup": {
+      "post": {
+        "operationId": "audit_lookup_api_audit_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditLookup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit Lookup",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/audit/status": {
+      "get": {
+        "operationId": "audit_status_api_audit_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Audit Status",
         "tags": [
           "Management"
         ]

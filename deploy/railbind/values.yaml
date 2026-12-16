@@ -71,3 +71,15 @@ monitoring:
   podMonitor: false
   namespace: monitoring
   podLabels: {app.kubernetes.io/name: prometheus}
+
+# Production always holds undelivered events. Configure a durable collector before cutover.
+audit:
+  retentionDays: 30
+  hold: false
+relay:
+  enabled: false
+  replicas: 2
+  secret: railbind-relay
+  tlsSecret: railbind-relay-mtls
+  url: ""
+  destinations: []

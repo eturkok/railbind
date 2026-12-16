@@ -194,9 +194,12 @@ def test_discovery_drift_needs_another_preview(client, monkeypatch):
 
 
 def test_audit_allow_list(caplog):
-    caplog.set_level(logging.INFO, logger="uvicorn.error")
+    caplog.set_level(logging.INFO, logger="railbind.events")
     audit("decision", {"trace_id": "abc", "prompt": "secret", "steps": [{"data": "private"}]})
-    assert json.loads(caplog.records[-1].message) == {"event": "decision", "trace_id": "abc"}
+    record = json.loads(caplog.records[-1].message)
+    assert record["event"] == "decision" and record["trace_id"] == "abc"
+    assert record["timestamp"].endswith("+00:00") and record["service"] == "railbind"
+    assert "prompt" not in record and "steps" not in record
 
 
 def test_metrics_labels_and_listener_isolation(tmp_path, monkeypatch):

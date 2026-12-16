@@ -1,6 +1,4 @@
 """Shared request validation and content-free operational telemetry."""
-import json
-import logging
 from time import perf_counter
 
 from starlette.requests import ClientDisconnect
@@ -8,7 +6,8 @@ from starlette.requests import ClientDisconnect
 from .contracts import Fault
 from .wire_json import decode
 
-logger = logging.getLogger("uvicorn.error")
+from .telemetry import emit
+
 MAX_JSON = 1_000_000
 MAX_TRIAL = 7_500_000
 
@@ -57,7 +56,7 @@ def access_record(scope, request_id, status, started, mode, site=None):
     }
     if site:
         record["site"] = site.name
-    logger.info(json.dumps(record, separators=(",", ":")))
+    emit(record, "ERROR" if status >= 500 else "WARN" if status >= 400 else "INFO")
 
 
 class ValidatedRequests:

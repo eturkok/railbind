@@ -28,22 +28,27 @@ owner_pw="$(openssl rand -hex 32)"
 admin_pw="$(openssl rand -hex 32)"
 runtime_pw="$(openssl rand -hex 32)"
 reader_pw="$(openssl rand -hex 32)"
+relay_pw="$(openssl rand -hex 32)"
 psql -X -v ON_ERROR_STOP=1 -d railbind <<SQL
 ALTER ROLE ci_owner PASSWORD '$owner_pw';
 CREATE ROLE rb_admin LOGIN PASSWORD '$admin_pw';
 CREATE ROLE rb_runtime LOGIN PASSWORD '$runtime_pw';
 CREATE ROLE rb_reader LOGIN PASSWORD '$reader_pw';
+CREATE ROLE rb_relay LOGIN PASSWORD '$relay_pw';
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 SQL
 suffix="@127.0.0.1:$PGPORT/railbind?sslmode=verify-full&sslrootcert=$dir/db/server.crt"
 export RB_DATABASE="postgresql://ci_owner:$owner_pw$suffix"
 export CI_ADMIN_DSN="postgresql://rb_admin:$admin_pw$suffix"
+export CI_RELAY_DSN="postgresql://rb_relay:$relay_pw$suffix"
 export CI_RUNTIME_DSN="postgresql://rb_runtime:$runtime_pw$suffix"
 export PYTHONPATH="$PWD/backend" RB_ENV=production RB_TENANT=pilot
 .venv/bin/python -m railbind.migrate
 psql -X -v ON_ERROR_STOP=1 -v admin_role=rb_admin -v runtime_role=rb_runtime \
   -d railbind -f deploy/postgres/grants.sql
 RAILBIND_DISPOSABLE_CI=1 .venv/bin/python backend/tests/test_production.py
+psql -X -v ON_ERROR_STOP=1 -v relay_role=rb_relay -d railbind -f deploy/postgres/relay.sql
+RAILBIND_DISPOSABLE_CI=1 .venv/bin/python -m pytest -q -v backend/tests/ci_journal.py backend/tests/ci_delivery_tls.py
 psql -X -v ON_ERROR_STOP=1 -v audit_reader=rb_reader -d railbind -f deploy/postgres/audit-reader.sql
 export RB_AUDIT_DSN="postgresql://rb_reader:$reader_pw$suffix"
 .venv/bin/python - <<'PYTEST'
@@ -62,7 +67,7 @@ PYTEST
 pg_dump -Fc -d railbind -f "$dir/backup.dump"
 createdb recovery
 pg_restore --single-transaction --exit-on-error -d recovery "$dir/backup.dump"
-query='SELECT rev,md5(body),(SELECT count(*) FROM events),(SELECT count(*) FROM audit) FROM catalog'
+query='SELECT rev,md5(body),(SELECT count(*) FROM events),(SELECT count(*) FROM audit),(SELECT count(*) FROM rb_outbox),(SELECT count(ack_ms) FROM rb_outbox) FROM catalog'
 before="$(psql -XAt -v ON_ERROR_STOP=1 -d railbind -c "$query")"
 after="$(psql -XAt -v ON_ERROR_STOP=1 -d recovery -c "$query")"
 test -n "$before" && test "$before" = "$after"

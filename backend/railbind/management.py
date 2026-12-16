@@ -6,10 +6,10 @@ import time
 from fastapi import APIRouter
 from starlette.concurrency import run_in_threadpool
 
-from . import documents, mcp_client, models
+from . import journal, documents, mcp_client, models
 from .bundles import export_bundle, plan_id, signature
 from .catalog import find, publish
-from .contracts import Action, Promote, Draft, DraftRef, Fault, Trial
+from .contracts import Action, AuditLookup, Promote, Draft, DraftRef, Fault, Trial
 from .playground import run_trial
 from .store import Store
 
@@ -32,6 +32,14 @@ def management_router(store: Store, days: int, mode: str) -> APIRouter:
                 "mode": mode,
             },
         }
+
+    @router.post("/audit/lookup")
+    def audit_lookup(query: AuditLookup):
+        return journal.lookup(store, query.identifier)
+
+    @router.get("/audit/status")
+    def audit_status():
+        return store.audit_status()
 
     @router.get("/metrics")
     def metrics(hours: int = 24, target: str = ""):

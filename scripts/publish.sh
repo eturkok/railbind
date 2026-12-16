@@ -23,7 +23,7 @@ jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$out/image.cdx
 cp LICENSE NOTICE THIRD_PARTY_NOTICES.txt deploy/railbind/
 helm package deploy/railbind --destination "$out"
 tar -czf "$out/railbind-$VERSION-multi-dc.tar.gz" LICENSE NOTICE THIRD_PARTY_NOTICES.txt \
-  docs/MULTI_DC.md docs/ROLLOUT.md deploy/multi-dc/{common,dc-a,dc-b}.yaml \
+  docs/MULTI_DC.md docs/ROLLOUT.md docs/AUDIT.md deploy/postgres/{grants,relay,audit-reader}.sql deploy/multi-dc/{common,dc-a,dc-b}.yaml \
   deploy/monitoring/{dashboard.json,alerts.yaml} deploy/policies/support.yaml
 helm lint "$out/$tgz" -f deploy/pilot/values.example.yaml \
   --set-string image.digest="sha256:$(printf '%064d' 0)"
@@ -103,6 +103,7 @@ cat >> "$notes" <<EOF
 - **Image** · \`$ref\`
 - **Helm** · \`helm pull $chart/railbind --version $VERSION\`
 - **Multi-DC** · [Configure active-active sites]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/MULTI_DC.md) with the common and site-specific Helm overlays in the multi-dc archive.
+- [Migrate the journal and configure delivery]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/AUDIT.md)
 - [Operate this version]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ROLLOUT.md) · [Review a YAML policy]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/deploy/policies/support.yaml)
 - **Offline** · Download the ZIP for the API and console or open RailBind_Demo.html for a browser-only demo.
 - [Verify the signed checksums and packages]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/RELEASING.md) · [Deployment guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/OPERATIONS.md)

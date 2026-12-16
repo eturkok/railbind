@@ -9,6 +9,8 @@
 
 Kimlik doğrulama, yetkilendirme, kota, kullanıcı ve araç izinleri ile gerekli onaylar gateway’lerde yürütülür. Yönetim ekranı da kendi gateway’i arkasında çalışır. RailBind kullanıcı hesabı veya erişim anahtarı yönetmez. Yalnızca içerik ve guardrail kararlarını uygular.
 
+**0.10 ile denetim kayıtları** · Karar kayıtlarında gateway istek kimliği veya iz kimliğiyle arama yapabilirsiniz. Canlı MCP çağrısından önce kayıt açılır. Sonucu eksik kalan çağrılar ve dış sistemin henüz teslim almadığı kayıtlar ayrıca görünür. Şema 2 geçişini ve mTLS ile teslim ayarlarını [işletim rehberinden](docs/AUDIT.md) kontrol edin. Üretimde teslim onayı gelmeyen kayıtlar saklama süresi dolsa da silinmez.
+
 **0.5’ten geçmeden önce** yönetim, model, MCP ve araç erişimlerini gateway’lere taşıyın. Doğrudan erişimi ağ düzeyinde kapatın. [Geçiş adımlarını](docs/GATEWAY.tr.md) tamamlamadan eski veritabanı üzerinde yeni uygulamayı başlatmayın.
 
 ## LLM ve MCP atamaları

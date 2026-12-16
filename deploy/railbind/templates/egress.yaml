@@ -1,11 +1,11 @@
 {{- $net := .Values.egress }}
-{{- if or .Values.admin.enabled .Values.runtime.enabled .Values.migration.enabled }}
+{{- if or .Values.admin.enabled .Values.runtime.enabled .Values.migration.enabled .Values.relay.enabled }}
 {{- if not $net.database }}{{- fail "Configure egress.database CIDR and port" }}{{- end }}
 {{- if and (or .Values.admin.enabled .Values.runtime.enabled) (not $net.endpoints) }}
 {{- fail "Configure egress.endpoints CIDR and port" }}
 {{- end }}
 {{- if not $net.dns.podLabels }}{{- fail "Set DNS pod labels" }}{{- end }}
-{{- range $role := list "admin" "runtime" "migration" }}
+{{- range $role := list "admin" "runtime" "migration" "relay" }}
 {{- $cfg := index $.Values $role }}
 {{- if $cfg.enabled }}
 ---
@@ -24,7 +24,7 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: {{ $.Release.Name }}
       app.kubernetes.io/component: {{ $role }}
-  {{- if eq $role "migration" }}
+  {{- if or (eq $role "migration") (eq $role "relay") }}
   policyTypes: [Ingress, Egress]
   ingress: []
   {{- else }}
@@ -40,7 +40,11 @@ spec:
               {{- toYaml $net.dns.podLabels | nindent 14 }}
       ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
     {{- $out := $net.database }}
-    {{- if ne $role "migration" }}{{- $out = concat $out $net.endpoints }}{{- end }}
+    {{- if eq $role "relay" }}
+    {{- $out = concat $out $.Values.relay.destinations }}
+    {{- else if ne $role "migration" }}
+    {{- $out = concat $out $net.endpoints }}
+    {{- end }}
     {{- range $peer := $out }}
     {{- if or (not $peer.cidr) (hasSuffix "/0" $peer.cidr) (lt (int $peer.port) 1) (gt (int $peer.port) 65535) }}
     {{- fail "Use explicit destination CIDRs and ports" }}

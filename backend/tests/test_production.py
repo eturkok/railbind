@@ -197,11 +197,11 @@ def test_production_flow_on_temporary_storage(tmp_path, monkeypatch, caplog):
     path = tmp_path / "pilot.db"
     Store(path, "pilot", True)
     monkeypatch.setattr(api, "Store", lambda dsn, *args, **kw: Store(path, *args, **kw))
-    caplog.set_level(logging.INFO, logger="uvicorn.error")
+    caplog.set_level(logging.INFO, logger="railbind.events")
     with pair(DSN, DSN) as (admin, runtime):
         exercise(admin, runtime, simulate_upstreams(monkeypatch))
         assert runtime.get("/missing-private-query?text=omitted").status_code == 404
-    records = [r.getMessage() for r in caplog.records if r.name == "uvicorn.error"]
+    records = [r.getMessage() for r in caplog.records if r.name == "railbind.events"]
     assert any(json.loads(line)["request_id"] == "a"*32 for line in records)
     assert all("demo@example.org" not in line and "missing-private" not in line for line in records)
 

@@ -4,13 +4,16 @@ import { labels, number, verdicts } from '../domain.ts'
 import { L } from '../i18n.ts'
 import { HOUR } from '../metrics.ts'
 import { Head, Select } from '../ui.tsx'
+import { AuditDelivery } from '../components/AuditDelivery.tsx'
 import { Period, Table } from '../components/Decisions.tsx'
 import type { Data } from '../metrics.ts'
 
 export function Logs({
   data,
   filter,
+  mode,
 }: {
+  mode: string
   data: Omit<Data, 'metrics'>
   filter: { target: string; reason: string }
 }) {
@@ -60,6 +63,7 @@ export function Logs({
           {L('Export JSON', 'JSON indir')}
         </button>
       </Head>
+      {mode !== 'offline' && <AuditDelivery mode={mode} />}
       {events.length >= 2000 && (
         <p className="note">
           {L(

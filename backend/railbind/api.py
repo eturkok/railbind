@@ -22,7 +22,7 @@ from .settings import check_production, installation, positive_env
 from .boundary import ValidatedRequests, access_record
 from .correlation import correlation_id, request_id
 from .store import Store
-from .telemetry import Telemetry, span
+from .telemetry import Telemetry, audit_failure, emit, span
 
 WEB = Path(__file__).resolve().parents[2] / "web/dist"
 
@@ -53,27 +53,41 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
     async def cleanup():
         while True:
             try:
-                await run_in_threadpool(store.expire, int((time.time()-days*86400)*1000))
+                removed = await run_in_threadpool(store.expire, int((time.time()-days*86400)*1000))
                 app.state.retention_ok = True
             except Exception:
+                removed = 0
                 app.state.retention_ok = False
+                emit({"event": "retention_failure", "mode": mode}, "ERROR")
+            if removed >= 1000:
+                await asyncio.sleep(.1)
+                continue
             await asyncio.sleep(3600 if app.state.retention_ok else 5)
+
+    async def sample_journal():
+        while True:
+            await run_in_threadpool(telemetry.sample_journal)
+            await asyncio.sleep(30)
 
     @asynccontextmanager
     async def lifespan(_):
         telemetry.start()
-        task = asyncio.create_task(cleanup()) if mode != "runtime" else None
+        tasks = []
+        if mode != "runtime":
+            tasks.append(asyncio.create_task(cleanup()))
+            if telemetry.enabled:
+                tasks.append(asyncio.create_task(sample_journal()))
         try:
             yield
         finally:
-            if task:
+            for task in tasks:
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
             await run_in_threadpool(telemetry.close)
             await run_in_threadpool(store.close)
 
-    app = FastAPI(title="RailBind",version="0.9.0",docs_url=None,redoc_url=None,lifespan=lifespan)
+    app = FastAPI(title="RailBind",version="0.10.0",docs_url=None,redoc_url=None,lifespan=lifespan)
     app.state.store = store
     app.state.retention_ok = True
     app.state.runtime = runtime
@@ -94,7 +108,13 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
             else:
                 response = await call_next(request)
         except TimeoutError:
-            return failure("DEADLINE",503)
+            response = failure("DEADLINE",503)
+        except Exception:
+            if not production:
+                raise
+            if request.url.path in ("/api/action", "/api/drafts", "/api/drafts/discard"):
+                audit_failure(store, {"request_id": request_id.get()}, "management")
+            response = failure("SERVICE_UNAVAILABLE", 503)
         response.headers["Cache-Control"] = ("public, max-age=31536000, immutable"
             if request.url.path.startswith("/assets/") and response.status_code == 200 else "no-store")
         response.headers["Content-Security-Policy"] = (
@@ -112,7 +132,8 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
             return await serve(request, call_next)
 
     async def serve(request: Request, call_next):
-        trace = correlation_id(request.headers.get("x-request-id"))
+        ids = request.headers.getlist("x-request-id")
+        trace = correlation_id(ids[0] if len(ids) == 1 else None)
         context = request_id.set(trace)
         status = 500
         started = time.perf_counter()

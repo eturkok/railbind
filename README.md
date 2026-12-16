@@ -114,7 +114,7 @@ The local Guardian replays exact examples. For free-form interpretation, connect
 
 ## From a policy file to live traffic
 
-The 0.9 source tree includes a [portable YAML example](deploy/policies/support.yaml). Review the planned changes before applying them to a different environment. A promotion updates the pinned versions and selected routes in one transaction.
+The source tree includes a [portable YAML example](deploy/policies/support.yaml). Review the planned changes before applying them to a different environment. A promotion updates the pinned versions and selected routes in one transaction.
 
 | Step | Where to look | What to verify |
 | --- | --- | --- |
@@ -125,6 +125,12 @@ The 0.9 source tree includes a [portable YAML example](deploy/policies/support.y
 | Operate | [Grafana dashboard](deploy/monitoring/dashboard.json) · [Alerts](deploy/monitoring/alerts.yaml) | Track latency, errors, audit commits and catalog revisions across sites |
 
 [Benchmarks and scope](docs/BENCHMARKS.md) · [Upgrade and rollout guide](docs/ROLLOUT.md) · [Recovery drill](docs/MULTI_DC.md) · [Deployment checks](docs/PILOT.md)
+
+## Follow a request across sites
+
+Paste a gateway request ID into **Decision logs → Find in journal** to see the pinned checks, outcome and delivery receipt. For live MCP tools, RailBind records an intent before dispatch. An unresolved intent lets operations investigate a lost response without repeating the action.
+
+The **0.10 source** introduces schema 2. [Read the audit and upgrade guide](docs/AUDIT.md) before rollout. The optional mTLS relay delivers metadata to an acknowledgement-capable collector. Production retains unconfirmed records even after the configured retention period.
 
 ## Integration contract
 

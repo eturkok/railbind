@@ -2,6 +2,8 @@
 import json
 from time import perf_counter
 
+from starlette.concurrency import run_in_threadpool
+
 from . import mcp_client
 from .contracts import Fault
 from .engine import Run, ms
@@ -11,7 +13,7 @@ def serialize(value):
     return json.dumps(value, allow_nan=False, ensure_ascii=False, separators=(",", ":"))
 
 
-async def tool_call(run: Run, name: str, arguments: dict, sample_result: str | None = None):
+async def tool_call(run: Run, name: str, arguments: dict, sample_result: str | None = None, *, store=None):
     plan, event = run.plan, run.event
     simulation = sample_result is not None
     event.update(tool_called=False, simulation=simulation)
@@ -34,6 +36,12 @@ async def tool_call(run: Run, name: str, arguments: dict, sample_result: str | N
     if simulation:
         result = {"content": [{"type": "text", "text": sample_result}], "isError": False}
     else:
+        try:
+            await run_in_threadpool(store.intent, event)
+        except Exception:
+            from .telemetry import audit_failure
+            audit_failure(store, event, "intent")
+            raise Fault("AUDIT_UNAVAILABLE", 503) from None
         event["tool_called"] = True
         result = await mcp_client.invoke(plan["guarded"], name, arguments)
     event["steps"].append({"stage": "tool", "decision": "allow", "codes": [], "ms": ms(start)})

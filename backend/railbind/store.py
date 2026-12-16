@@ -3,14 +3,16 @@ from contextlib import contextmanager
 from hashlib import sha256
 import json
 from pathlib import Path
+import os
 import sqlite3
 from .catalog import publish
 from .contracts import Fault
 from .site import configured_site
 from .database import WriterPool
-from .telemetry import audit
+from . import journal
+from .telemetry import emit
 
-SCHEMA = 1
+SCHEMA = 2
 WORKSPACE = ":shared-v6:"
 SEED = Path(__file__).with_name("seed.json").read_text(encoding="utf-8")
 
@@ -19,6 +21,10 @@ class Store:
     def __init__(self, dsn, tenant="local", production=False, *, initialize=True):
         self.dsn = str(dsn)
         self.production = production
+        hold = os.getenv("RB_AUDIT_HOLD", "false")
+        if hold not in ("true", "false"):
+            raise ValueError("Invalid RB_AUDIT_HOLD")
+        self.hold = hold == "true"
         self.telemetry = None
         self.tenant = tenant
         self.postgres = self.dsn.startswith(("postgresql://", "postgres://"))
@@ -60,7 +66,7 @@ class Store:
             db.execute("CREATE TABLE IF NOT EXISTS audit (revision INTEGER PRIMARY KEY, body TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS rb_schema (id INTEGER PRIMARY KEY, version INTEGER NOT NULL)")
             previous = db.execute("SELECT version FROM rb_schema WHERE id=1").fetchone()
-            if previous and previous[0] != SCHEMA:
+            if previous and previous[0] not in (1, SCHEMA):
                 raise RuntimeError("Unexpected schema version")
             marker = self.marker
             if not db.execute("SELECT owner FROM installation WHERE id=1").fetchone():
@@ -75,7 +81,8 @@ class Store:
             self.run(db, "INSERT INTO catalog VALUES (1, 1, ?) ON CONFLICT(id) DO NOTHING", (json.dumps(seed),))
 
             self._upgrade_catalog(db)
-            self.run(db, "INSERT INTO rb_schema VALUES (1, ?) ON CONFLICT(id) DO NOTHING", (SCHEMA,))
+            journal.install(db)
+            self.run(db, "INSERT INTO rb_schema VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET version=excluded.version", (SCHEMA,))
 
     @contextmanager
     def _database(self):
@@ -204,12 +211,27 @@ class Store:
                 raise Fault("STALE_REVISION", 409)
             if draft:
                 self.remove_draft(db, draft)
+                journal.draft_event(self, db, "published", draft[1], draft[2])
             self.run(db, "INSERT INTO audit VALUES (?, ?)", (updated["revision"], json.dumps(updated["changes"][0])))
+            entry = journal.append(self, db, "catalog", updated["changes"][0])
         if self.site:
             self.site.committed(updated["revision"], raw)
         if self.production:
-            audit("catalog", updated["changes"][0])
+            emit(entry)
         return updated
+
+    def intent(self, event):
+        # A crash after this commit leaves evidence, never a retry instruction.
+        record = {k: event[k] for k in ("trace_id", "request_id", "revision", "target", "tool",
+                  "guardrail", "policy_versions", "policy_scope", "origin", "guarded") if k in event}
+        record["at"] = journal.now_ms()
+        if self.site:
+            record["site"] = self.site.name
+        with self.connect() as db:
+            self.run(db, "INSERT INTO rb_inflight VALUES (?,?)", (record["trace_id"], record["at"]))
+            entry = journal.append(self, db, "intent", record)
+        if self.production:
+            emit(entry)
 
     def record(self, event):
         if self.site:
@@ -218,8 +240,11 @@ class Store:
             self.run(db, "INSERT INTO events VALUES (?, ?, ?)",
                      (event["trace_id"], event["at"], json.dumps(event)))
 
+            entry = journal.append(self, db, "decision", event)
+            if event.get("tool_called"):
+                self.run(db, "DELETE FROM rb_inflight WHERE trace=?", (event["trace_id"],))
         if self.production:
-            audit("decision", event)
+            emit(entry)
         if self.telemetry:
             self.telemetry.decision(event)
 
@@ -228,8 +253,10 @@ class Store:
             return [json.loads(row[0]) for row in db.execute("SELECT body FROM events ORDER BY ts DESC LIMIT 2000")]
 
     def expire(self, before):
-        with self.connect() as db:
-            return self.run(db, "DELETE FROM events WHERE ts < ?", (before,)).rowcount
+        return journal.expire(self, before)
+
+    def audit_status(self):
+        return journal.status(self)
 
     def metrics(self, start, end, count, target=""):
         """Aggregate the whole period in SQL, including the nearest-rank p95."""
@@ -285,6 +312,9 @@ class Store:
                                    (data["version"],json.dumps(data),WORKSPACE,body.family,body.version))
             if written.rowcount != 1:
                 raise Fault("STALE_REVISION",409)
+            entry = journal.draft_event(self, db, "saved", body.family, data["version"])
+        if self.production:
+            emit(entry)
         return data
 
     def remove_draft(self, db, ref):
@@ -295,4 +325,7 @@ class Store:
     def discard_draft(self, body):
         with self.connect() as db:
             self.remove_draft(db,(WORKSPACE,body.family,body.version))
+            entry = journal.draft_event(self, db, "discarded", body.family, body.version)
+        if self.production:
+            emit(entry)
         return {"status":"ok"}

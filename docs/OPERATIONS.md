@@ -1,6 +1,6 @@
-# Operating RailBind 0.9.0
+# Operating RailBind 0.10.0
 
-[Upgrade, monitor and operate 0.9](ROLLOUT.md)
+[Upgrade and operate 0.10](ROLLOUT.md) · [Audit delivery and schema 2 migration](AUDIT.md)
 
 ## Gateway boundary
 
@@ -94,7 +94,7 @@ For [multiple data centers](MULTI_DC.md), configure a distinct site ID per clust
 
 The single-site runtime polls for revisions on demand at intervals of up to two seconds. RB_MAX_STALE_SECONDS bounds reuse of a previously valid snapshot on catalog read errors (default 30, maximum 300). Invalid packages fail closed. RB_CONCURRENCY defaults to 32 per process. The HTTP operation timeout is 120 seconds. Monitor HTTP errors, model latency, readiness, database availability and memory externally. Dashboard latency is measured inside the decision engine, before its final audit insert. The included load report measures the full local ASGI call.
 
-The admin task purges decision metadata hourly using RB_RETENTION_DAYS (default 30). The latest 250 catalog changes appear in the console. The separate revision audit table, drafts, catalog and backups require their own administrative retention plan. Logs store reason codes and timing, with no prompt, completion, file content or bearer token. The database audit is not an immutable external archive. Export operational evidence to protected storage if required.
+Admin checks production retention hourly. Only confirmed entries older than RB_RETENTION_DAYS (default 30) qualify. Without a configured relay and durable receiver, pending records accumulate. The most recent 250 catalog changes appear in the console. Follow the [audit runbook](AUDIT.md) to configure delivery, retention, holds and incident response.
 
 To revert an assignment, apply rollback through the management gateway, verify the loaded revision across replicas and retest. Gateway permissions are never restored or changed by a rollback.
 

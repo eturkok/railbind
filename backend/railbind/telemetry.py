@@ -1,7 +1,10 @@
 """Content-free signals. Application traffic and scrapes use separate listeners."""
+from datetime import datetime, timezone
 import json
 import logging
 import os
+import re
+import sys
 from time import perf_counter
 
 from opentelemetry import trace
@@ -16,17 +19,83 @@ def span(name):
     return tracer.start_as_current_span(name, record_exception=False, set_status_on_exception=False)
 
 
+logger = logging.getLogger("railbind.events")
+
+
+def configure_logging():
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.handlers = [handler]
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    # Third-party diagnostics can include request URLs and connection settings.
+    for name in ("httpx", "httpcore", "psycopg", "psycopg.pool", "uvicorn.access"):
+        source = logging.getLogger(name)
+        source.handlers = [logging.NullHandler()]
+        source.propagate = False
+
+
+def emit(fields, level="INFO"):
+    try:
+        entry = {"service": "railbind", "schema": 1, "severity": level,
+                 "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                 "mode": os.getenv("RB_MODE", "all"), **fields}
+        context = trace.get_current_span().get_span_context()
+        if context.is_valid:
+            entry["otel_trace_id"] = format(context.trace_id, "032x")
+            entry["otel_span_id"] = format(context.span_id, "016x")
+        logger.info(json.dumps(entry, separators=(",", ":"), allow_nan=False))
+    except Exception:
+        # A stdout collector failure must never change a committed verdict.
+        return
+
+
+def _code(value):
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_@.:-]{1,160}", value)
+
+
 def audit_fields(kind, record):
-    keys = ("at", "site", "request_id", "trace_id", "revision", "target", "guardrail",
-            "policy_versions", "decision", "origin", "model_called", "tool_called", "kind", "ref",
-            "policy_hits", "blocking_policies", "reason_codes", "error", "shadow_decision", "shadow_guardrail", "ms", "sha256", "assignments", "new_policies")
-    fields = {key: record[key] for key in keys if key in record}
-    return {"event": kind, **fields}
+    fields = {"event": kind}
+    for key in ("site", "request_id", "trace_id", "target", "guardrail", "decision",
+                "origin", "kind", "error", "shadow_decision", "shadow_guardrail", "sha256",
+                "guardian", "guarded", "tool", "policy_scope", "comparison_id"):
+        if _code(record.get(key)):
+            fields[key] = record[key]
+    ref = record.get("ref")
+    if isinstance(ref, str) and all(_code(part) for part in ref.split(", ")):
+        fields["ref"] = ref
+    for key in ("at", "revision", "version", "ms", "model_called", "tool_called",
+                "monitor_error", "simulation", "new_guardrail"):
+        if type(record.get(key)) in (int, float, bool):
+            fields[key] = record[key]
+    for key in ("policy_versions", "policy_hits", "blocking_policies", "reason_codes",
+                "new_policies", "shadow_codes"):
+        if isinstance(record.get(key), list):
+            fields[key] = [item for item in record[key] if _code(item)]
+    if isinstance(record.get("assignments"), list):
+        fields["assignments"] = [
+            {"target": a["target"], "previous": a["previous"] if _code(a.get("previous")) else None,
+             "policies": [v for v in a["policies"] if _code(v)]}
+            for a in record["assignments"] if isinstance(a, dict) and _code(a.get("target"))
+            and isinstance(a.get("policies"), list)]
+    return fields
 
 
 def audit(kind, record):
-    # Uvicorn's configured application logger goes to the cluster log collector.
-    logging.getLogger("uvicorn.error").info(json.dumps(audit_fields(kind, record), separators=(",", ":")))
+    emit(audit_fields(kind, record))
+
+
+def audit_failure(store, record, stage):
+    metrics = getattr(store, "telemetry", None)
+    if metrics and metrics.enabled:
+        metrics.errors.inc()
+    fields = {"event": "audit_failure", "stage": stage}
+    for key in ("trace_id", "request_id"):
+        if _code(record.get(key)):
+            fields[key] = record[key]
+    if getattr(store, "site", None):
+        fields["site"] = store.site.name
+    emit(fields, "ERROR")
 
 
 class Telemetry:
@@ -53,10 +122,30 @@ class Telemetry:
                               ["decision", "candidate"], registry=registry)
         self.revision = Gauge("railbind_catalog_revision", "Last validated catalog.", registry=registry)
         self.ready = Gauge("railbind_ready", "Last readiness result.", registry=registry)
+        if mode != "runtime":
+            self.audit_gauges = {key: Gauge("railbind_audit_" + key, desc, registry=registry)
+                                 for key, desc in {
+                "pending": "Undelivered events, capped at 10001.",
+                "oldest_seconds": "Age of the oldest undelivered event.",
+                "retried": "Retried events among the oldest 10001 pending.",
+                "unresolved": "MCP intents without a decision after 180s, capped at 101.",
+                "hold": "Automatic retention suspended.",
+                "sample_ok": "Last journal status sample succeeded.",
+            }.items()}
         if store.pool:
             for key in ("pool_size", "pool_available", "requests_waiting"):
                 Gauge(f"railbind_db_{key}", "PostgreSQL pool state.", registry=registry).set_function(
                     lambda k=key: store.pool.stats().get(k, 0))
+
+    def sample_journal(self):
+        try:
+            values = self.store.audit_status()
+            for key, gauge in self.audit_gauges.items():
+                if key != "sample_ok":
+                    gauge.set(values[key])
+            self.audit_gauges["sample_ok"].set(1)
+        except Exception:
+            self.audit_gauges["sample_ok"].set(0)
 
     def start(self):
         if self.enabled:

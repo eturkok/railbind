@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0 — 2026-12-16
+
+- Search retained audit records by request or trace ID in the management console. Inspect delivery status, unresolved MCP calls and per-event receipts.
+- Record decisions, configuration changes and shared draft activity in a transactional journal. Persist an intent before invoking a live MCP tool. Send structured operational events to stdout.
+- Deliver journal entries with a dedicated mTLS relay, idempotent receipts, bounded retries and multi-site leases. Preserve unacknowledged events during cleanup. Monitor backlog age and missing tool outcomes in Prometheus and Grafana.
+
+**Schema 2 is required.** Drain all sites, back up the writer, run the migration, reapply grants and import retained historical decisions. Configure the collector and relay before cutover. Delivery is disabled by default. Without receipts, production audit storage grows. Follow docs/AUDIT.md before upgrading.
+
 ## 0.9.0 — 2026-12-16
 
 - Pool PostgreSQL sessions and compare catalog digests before fetching changed plans. Pin a trusted minimum revision and SHA-256 at each site.

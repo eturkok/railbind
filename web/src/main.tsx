@@ -323,7 +323,7 @@ export function App({ initialPage, initial }: { initialPage?: Page; initial?: Sn
           </section>
         )
       case 'logs':
-        return <Logs data={data} filter={filter} />
+        return <Logs mode={session.production ? 'production' : session.mode} data={data} filter={filter} />
       case 'guardrails':
         return <Guardrails ui={ui} />
       case 'policies':
@@ -368,7 +368,7 @@ export function App({ initialPage, initial }: { initialPage?: Page; initial?: Sn
                 <div>
                   <h3>{L('Workspace', 'Çalışma alanı')}</h3>
                   <p>
-                    {session.tenant}{session.site && ` · ${session.site}`} · RailBind 0.9.0 · r{revision}
+                    {session.tenant}{session.site && ` · ${session.site}`} · RailBind 0.10.0 · r{revision}
                   </p>
                 </div>
                 <button onClick={() => navigate('guide')}>
@@ -395,7 +395,9 @@ export function App({ initialPage, initial }: { initialPage?: Page; initial?: Sn
                 <p>
                   {session.mode === 'offline'
                     ? L('Until you reload or close this page', 'Sayfa yenilenene veya kapatılana kadar')
-                    : session.retention + L(' days', ' gün')}
+                    : session.retention + L(' days', ' gün') + (session.production
+                      ? L(' minimum · unconfirmed events are held', ' asgari · onaysız kayıtlar korunur')
+                      : '')}
                 </p>
               </div>
             </section>
@@ -425,7 +427,7 @@ export function App({ initialPage, initial }: { initialPage?: Page; initial?: Sn
       <aside>
         <div className="brand-wrap">
           <Logo />
-          <span className="release">v0.9.0</span>
+          <span className="release">v0.10.0</span>
           <button
             className="icon mobile"
             aria-label={L('Close', 'Kapat')}
@@ -500,7 +502,7 @@ export function App({ initialPage, initial }: { initialPage?: Page; initial?: Sn
           {session?.mode === 'offline' && (
             <div className="sample-strip">
               <FlaskConical size={17}/>
-              <strong>{L('Offline demo', 'Çevrimdışı demo')} · v0.9.0</strong>
+              <strong>{L('Offline demo', 'Çevrimdışı demo')} · v0.10.0</strong>
               <span>{L('Sample traffic and models. Reload to reset.',
                 'Trafik ve modeller örnektir. Yenileyince sıfırlanır.')}</span>
             </div>

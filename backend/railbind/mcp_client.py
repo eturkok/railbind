@@ -16,7 +16,7 @@ from .tls import trust_store
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
 PREFIX = "io.modelcontextprotocol/"
-INFO = {"name": "RailBind", "version": "0.9.0"}
+INFO = {"name": "RailBind", "version": "0.10.0"}
 TOOL_NAME = TypeAdapter(ToolName)
 
 

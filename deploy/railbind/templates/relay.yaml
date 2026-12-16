@@ -1,0 +1,74 @@
+{{- $relay := .Values.relay }}
+{{- if $relay.enabled }}
+{{- if not (regexMatch "^https://[a-zA-Z0-9.-]+(:[0-9]+)?/[a-zA-Z0-9._/-]*$" $relay.url) }}
+{{- fail "Set relay.url to the collector HTTPS path" }}
+{{- end }}
+{{- if or (not $relay.destinations) (not $relay.secret) (not $relay.tlsSecret) (lt (int $relay.replicas) 1) }}
+{{- fail "Set relay destinations, secret, TLS secret and at least one replica" }}
+{{- end }}
+{{- $reserved := list .Values.admin.secret .Values.runtime.secret .Values.worker.secret .Values.migration.secret .Values.worker.tlsSecret .Values.caSecret }}
+{{- if or (has $relay.secret $reserved) (has $relay.tlsSecret $reserved) (eq $relay.secret $relay.tlsSecret) }}
+{{- fail "Use separate relay credentials" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-relay
+spec:
+  replicas: {{ $relay.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: relay
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: relay
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: relay
+          image: {{ printf "%s@%s" .Values.image.repository .Values.image.digest | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "railbind.relay"]
+          workingDir: /opt/railbind/backend
+          env:
+            - {name: RB_ENV, value: production}
+            - {name: RB_TENANT, value: {{ .Values.tenant | quote }}}
+            - {name: RB_DB_POOL_SIZE, value: "1"}
+            - {name: RB_RELAY_URL, value: {{ $relay.url | quote }}}
+            - {name: RB_RELAY_CA, value: /etc/relay/ca.crt}
+            - {name: RB_RELAY_CERT, value: /etc/relay/tls.crt}
+            - {name: RB_RELAY_KEY, value: /etc/relay/tls.key}
+            - name: RB_DATABASE
+              valueFrom:
+                secretKeyRef: {name: {{ $relay.secret | quote }}, key: RB_DATABASE}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: mtls, mountPath: /etc/relay, readOnly: true}
+            {{- with .Values.caSecret }}
+            - {name: ca, mountPath: /etc/railbind-ca, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: mtls
+          secret: {secretName: {{ $relay.tlsSecret | quote }}}
+        {{- with .Values.caSecret }}
+        - name: ca
+          secret: {secretName: {{ . | quote }}}
+        {{- end }}
+{{- end }}

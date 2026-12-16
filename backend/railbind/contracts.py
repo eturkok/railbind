@@ -14,6 +14,10 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+class AuditLookup(Strict):
+    identifier: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
 class Check(Strict):
     target: Route
     stage: Stage
