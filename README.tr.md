@@ -59,6 +59,18 @@ docker compose -f compose.yaml -f compose.files.yaml up -d --build --wait
 
 Bir embedding bağlantısını doğrulayıp eksik kaynağı engelleyen politikayı seçin. TXT veya metin içeren PDF yüklenebilir. Tarayıcı dosya seçimini 30 dakika sonra temizler. Sunucuda içerik ve vektörler istek süresince bellekte tutulur. Tarama servisi çalışmıyorsa dosya işlenmez.
 
-## Canlıya geçiş
+## Pilot ve canlıya geçiş
+
+[Örnek Helm değerleri](deploy/pilot/values.example.yaml) ve [gateway test ayarları](deploy/pilot/checks.example.json) yer tutucular içerir. Gerçek adresler, sertifikalar ve kimlikler kurum ortamından sağlanır. [Pilot rehberinde](docs/PILOT.md) kurulum sırası, veritabanı yetkileri ve geri alma akışı bulunur.
+
+| Kontrol | Doğrulama |
+| --- | --- |
+| Yönetim ve runtime | Ayrı veritabanı hesapları, TLS, aynı katalog revizyonu |
+| Gateway | Doğrudan erişim kapalı, model ve araç izinleri gateway’de |
+| İçerik | Engellenen girdide üretim yok, engellenen çıktıda içerik yok |
+| MCP | Araç görünürlüğü ve çağrı izni ayrı ayrı sınanır. Simülasyon gerçek aracı çalıştırmaz |
+| Sürüm | İmzalı imaj özeti, tarama raporu, yedekten dönüş ve önceki atamaya dönüş |
+
+Pilot ayarlarını sağladıktan sonra `.venv/bin/python scripts/pilot.py pilot.local.json` komutu üç gateway üzerinden işlev kontrollerini yürütür. `.venv/bin/python scripts/evaluate_dataset.py pilot.local.json synthetic.jsonl` komutu kuruma ait bağımsız sentetik veri setini değerlendirir. Bu araçlar erişim kararlarını gateway’lere bırakır.
 
 Yerel portları dış ağa açmayın. Yerel yanıtlar sabittir. Üretimde yönetim ve runtime ayrı çalışır. Kurulum başına PostgreSQL ve gerçek uç noktalar gerekir. Gateway’den geçmeyen isteklerin servise ulaşamadığını doğrulayın. [İşletim kılavuzundaki](docs/OPERATIONS.md) pilot kontrollerini tamamlayın.

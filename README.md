@@ -13,7 +13,7 @@
   <a href="https://github.com/eturkok/railbind/actions/workflows/verify.yaml"><img src="https://github.com/eturkok/railbind/actions/workflows/verify.yaml/badge.svg?branch=main" alt="Verify RailBind"></a>
   <a href="docs/openapi.json"><img src="https://img.shields.io/badge/API-OpenAPI-167d70?style=flat" alt="OpenAPI"></a>
   <a href="deploy/railbind"><img src="https://img.shields.io/badge/deploy-Helm-3159b6?style=flat" alt="Helm chart"></a>
-  <a href="README.tr.md"><img src="https://img.shields.io/badge/kılavuz-Türkçe-173558?style=flat" alt="Türkçe"></a>
+  <a href="README.tr.md"><img src="https://img.shields.io/badge/guide-TR-173558?style=flat" alt="Türkçe"></a>
 </p>
 
 <p align="center">

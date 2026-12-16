@@ -256,3 +256,31 @@ def test_external_pilot_client_and_receipt(tmp_path, monkeypatch):
             probe["run"](dict(config, visible_tools=["status","extra"]), clients)
     with pytest.raises(probe["GateFailure"], match="HTTPS"):
         probe["validate"](dict(config, maas="http://other.example.org"))
+
+
+def test_independent_dataset_gate_rejects_duplicates_drift_and_missed_blocks():
+    import runpy
+
+    path = Path(__file__).resolve().parents[2] / "scripts" / "evaluate_dataset.py"
+    gate = runpy.run_path(str(path))
+    first = json.dumps({"group":"benign","expected":"allow","stage":"input","text":"Hello"})
+    second = json.dumps({"group":"critical","expected":"block","stage":"input","text":"test@example.org"})
+    with pytest.raises(ValueError, match="duplicate"):
+        gate["cases"](first+"\n"+first, "staff-chat")
+    rows = gate["cases"](first+"\n"+second, "staff-chat")
+    versions = iter(["base@1","base@2"])
+
+    def answer(request):
+        return httpx.Response(200, json={"decision":"allow","reason_codes":[],
+                                       "policy_versions":[next(versions)],"trace_id":"a"*32})
+    with httpx.Client(base_url="https://gateway.example.org", transport=httpx.MockTransport(answer)) as client:
+        with pytest.raises(ValueError, match="inconsistent"):
+            gate["measure"](client, rows)
+    results = {"critical":{"total":100,"missed":0}, "benign":{"total":200,"false_block":6},
+               "boundary":{"total":100}}
+    assert gate["accepted"](results)
+    results["critical"]["missed"] = 1
+    assert not gate["accepted"](results)
+    results["critical"]["missed"] = 0
+    results["benign"]["false_block"] = 7
+    assert not gate["accepted"](results)

@@ -10,6 +10,8 @@ Start a new development workspace with [Quick start](../README.md#quick-start). 
 6. **Playground**. Select Operations tools. Supply a single JSON argument whose string value matches a saved example. Use a sample result. Confirm the tool was never invoked in this simulation.
 7. **Decision logs**. Open an event to see policy versions, stage timing and the request ID. Service requests can be correlated to gateway logs. Use Targets to roll the assignment back and Release history to inspect revisions.
 
+The [verification workflow](https://github.com/eturkok/railbind/actions/workflows/verify.yaml) captures chat and MCP rehearsal screens at 320, 390 and 1440 pixels. Open a successful run and download the railbind-application artifact for the screenshots. It uses a disposable workspace with synthetic content.
+
 A production installation starts without models, tools or routes. Follow the [pilot guide](PILOT.md) to provision it. Always place the management console behind its own gateway.
 
 [Policy examples in Turkish](POLICIES.tr.md) · [MCP examples](MCP.tr.md) · [Architecture](ARCHITECTURE.md)

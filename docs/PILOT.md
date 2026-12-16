@@ -49,6 +49,27 @@ kubectl rollout status deployment/rb-runtime -n railbind-pilot --timeout=5m
 kubectl get pods,services,networkpolicies -n railbind-pilot
 ```
 
+## Exercise the external gateway contract
+
+Copy [the probe configuration](../deploy/pilot/checks.example.json) to `pilot.local.json`. Set all three gateway origins, the installation name, target IDs, pinned guardrail, test tool and exact list of tools visible to the test caller. Choose a synthetic route with email input blocking, secret output blocking and a registered tool whose input accepts an empty object. A custom CA can be supplied as RB_CA_FILE. The external client can use separate PILOT_ADMIN_TOKEN, PILOT_MAAS_TOKEN and PILOT_MCP_TOKEN environment variables when required by the gateways. Never put these in a RailBind service.
+
+```sh
+.venv/bin/python scripts/pilot.py pilot.local.json
+.venv/bin/python scripts/evaluate_dataset.py pilot.local.json synthetic.jsonl
+```
+
+The first command sends a synthetic chat request, an input block, a decision check, discovery and a simulated MCP result. It verifies gateway correlation against decision records and detects revision drift. It does not invoke a tool. A successful smoke report alone cannot establish denied network access, real tool behavior or release approval.
+
+The second command evaluates a separate organization-supplied corpus through the MaaS gateway. It sends the text of each case to the configured test path. Use independent, synthetic, approved samples. Keep input files outside the repository. Each JSONL line has exactly four fields, as illustrated below.
+
+```jsonl
+{"group":"critical","expected":"block","stage":"input","text":"Contact me at demo@example.org"}
+{"group":"benign","expected":"allow","stage":"input","text":"How can I update my email address?"}
+{"group":"boundary","expected":"allow","stage":"output","text":"The directory uses internal addresses such as user@local."}
+```
+
+At least 100 critical, 200 benign and 100 boundary samples are required. Repeated normalized cases or changing policy versions stop the run. A missed critical case or more than 3% false blocks on benign inputs fails the command. Review boundary errors separately. The report contains counts, the corpus hash and evaluated policy versions.
+
 ## Acceptance and rollback
 
 Verify that only the correct gateways can reach each listener. Confirm that the gateway filters discovery and independently denies unauthorized tool calls before forwarding. Check every replica’s health and revision. Match a gateway request ID to a decision and verify no request body enters the logs. Exercise allow, input block, output block, Guardian outage and audit failure with synthetic data. Check unknown tools and change rollback. The proof must come from the same immutable image and environment that will receive traffic.

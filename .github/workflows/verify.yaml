@@ -45,6 +45,7 @@ jobs:
           path: |
             dist/RailBind_v*.zip
             reports/*.json
+            reports/*.png
           if-no-files-found: error
   chart:
     runs-on: ubuntu-latest

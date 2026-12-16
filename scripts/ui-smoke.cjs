@@ -64,6 +64,9 @@ async function main() {
       await page.locator('button.scenario-row').nth(1).click()
       await page.getByText('The request stopped before the model was called.', { exact: true }).waitFor()
       await expectFit()
+      if (process.env.CI) {
+        await page.screenshot({ path: 'reports/playground-' + width + '.png', fullPage: true, animations: 'disabled' })
+      }
       await nav('Policies')
       await heading('Policies')
       await button('New policy').click()
@@ -95,6 +98,9 @@ async function main() {
       await button('Run simulation').click()
       await page.getByText('Tool input or result blocked.', {exact:true}).waitFor()
       await expectFit()
+      if (process.env.CI) {
+        await page.screenshot({ path: 'reports/mcp-' + width + '.png', fullPage: true, animations: 'disabled' })
+      }
       assert.deepEqual(failures, [])
       await page.close()
     }

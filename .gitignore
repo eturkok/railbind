@@ -25,3 +25,4 @@ reports/
 *.local.yaml
 *.local.json
 *.secret.*
+*.jsonl
