@@ -19,7 +19,7 @@ export function TargetForm({ ui, t: initial, close, guardrail, mcp = false }: {
   const [t, selectTarget] = useState(initial)
   const [name, setName] = useState(''),
     [id, setId] = useState(''),
-    [mode, setMode] = useState(initial?.mode ?? (mcp ? 'MCP' : guardrail ? 'MaaS' : 'Proxy'))
+    [mode, setMode] = useState(initial?.mode ?? (mcp ? 'MCP' : guardrail ? 'AI Gateway' : 'Proxy'))
   function initialBinding(target: Target | null, kind = mode) {
     const base = target?.active ??
       (kind === 'MCP' ? newMcpBinding(ui.catalog) : ui.catalog.targets.find(item => item.mode !== 'MCP')?.active ?? {
@@ -97,7 +97,7 @@ export function TargetForm({ ui, t: initial, close, guardrail, mcp = false }: {
                     if ((next === 'MCP') !== (mode === 'MCP')) change(initialBinding(null, next))
                     setMode(next)
                   }}>
-                    {['MaaS', 'Proxy', 'Karar API’si', ...(guardrail ? [] : ['MCP'])].map((v) => (
+                    {['AI Gateway', 'Proxy', 'Karar API’si', ...(guardrail ? [] : ['MCP'])].map((v) => (
                       <option key={v} value={v}>
                         {modeName(v)}
                       </option>

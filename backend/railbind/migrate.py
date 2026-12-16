@@ -12,8 +12,11 @@ def main():
     database = os.environ["RB_DATABASE"]
     verify_database(database)
     store = Store(database, tenant, production=True, initialize=True)
-    store.check_schema()
-    print(f"Schema {SCHEMA} ready, catalog revision {store.read()['revision']}")
+    try:
+        store.check_schema()
+        print(f"Schema {SCHEMA} ready, catalog revision {store.read()['revision']}")
+    finally:
+        store.close()
 
 
 if __name__ == "__main__":

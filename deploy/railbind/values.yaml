@@ -5,6 +5,7 @@ multiDC:
   sites: []
   migrationSite: ""
   minCatalogRevision: 1
+  minCatalogSha256: ""
 tenant: ""
 publicOrigin: ""
 hosts: ""
@@ -29,7 +30,7 @@ runtime:
   # Match the actual gateway namespace AND pod labels before deployment.
   gatewaySources:
     - namespace: gateways
-      podLabels: {app.kubernetes.io/name: maas-gateway}
+      podLabels: {app.kubernetes.io/name: ai-gateway}
     - namespace: gateways
       podLabels: {app.kubernetes.io/name: mcp-gateway}
   enabled: true
@@ -39,6 +40,7 @@ runtime:
   memory: 1Gi
 worker:
   enabled: false
+  runtimeDocuments: false
   replicas: 2
   secret: railbind-worker
   cpu: 1000m
@@ -55,3 +57,17 @@ egress:
   dns:
     namespace: kube-system
     podLabels: {k8s-app: kube-dns}
+
+# Bound sessions per admin or runtime process, across all worker threads.
+database:
+  poolSize: 8
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPU: 70
+monitoring:
+  enabled: false
+  podMonitor: false
+  namespace: monitoring
+  podLabels: {app.kubernetes.io/name: prometheus}

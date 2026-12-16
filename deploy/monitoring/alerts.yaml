@@ -1,0 +1,42 @@
+groups:
+  - name: railbind
+    rules:
+      - alert: RailBindNotReady
+        expr: (railbind_ready == 0) or (up{railbind!=""} == 0)
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Check the site writer, catalog and readiness of {{ $labels.instance }}."
+      - alert: RailBindAuditFailure
+        expr: increase(railbind_audit_failures_total[5m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "A decision could not be committed. Check the writer before resuming traffic."
+      - alert: RailBindServerErrors
+        expr: |
+          sum by (namespace,railbind,site) (rate(railbind_requests_total{status="5xx",route=~"chat|mcp|evaluate|documents"}[5m]))
+          / sum by (namespace,railbind,site) (rate(railbind_requests_total{route=~"chat|mcp|evaluate|documents"}[5m])) > 0.01
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Runtime errors exceed one percent. Inspect upstream, writer and pool health."
+      - alert: RailBindCatalogLag
+        expr: |
+          max by (namespace,railbind) (railbind_catalog_revision)
+          != min by (namespace,railbind) (railbind_catalog_revision)
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Check revisions and digests with check_sites.py before rejoining."
+      - alert: RailBindPoolQueue
+        expr: railbind_db_requests_waiting > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Requests are waiting for a database session. Check the connection budget and WAN latency."
+      - alert: RailBindSaturated
+        expr: sum by (namespace,railbind,site) (rate(railbind_requests_total{status="4xx",route="other"}[5m])) > 5
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Investigate rejected or unmatched traffic at the gateway."

@@ -6,6 +6,8 @@ from . import models, documents, policy_judge
 from .contracts import Fault
 from .correlation import request_id
 from .rules import local_signals
+from .telemetry import span
+from .functions import checked_text
 
 
 def ms(start):
@@ -22,6 +24,11 @@ class Run:
             "guarded": package["guarded"]["id"], "decision": "allow", "reason_codes": [],
             "steps": [], "model_called": False, "tokens": None
         }
+        self.comparison = None
+        if package.get("shadow") and int(self.event["trace_id"], 16) % 100 < package["shadow_percent"]:
+            self.comparison = Run(target, package["shadow"], "shadow")
+            self.shadow_budget = 1.0
+            self.event["shadow_guardrail"] = package["shadow"]["guardrail"]
         if trace := request_id.get():
             self.event["request_id"] = trace
         if package.get("guardrail"):
@@ -75,7 +82,29 @@ class Run:
         if blocked:
             self.event["decision"] = "block"
         self.event["reason_codes"] = list(dict.fromkeys(codes + self.event["reason_codes"]))
+        if self.comparison:
+            await self.compare(stage, text, source, example)
         return not blocked
+
+    async def compare(self, stage, text, source, example):
+        # A sampled candidate observes only stages that actually ran. It never
+        # dispatches to a model or tool, changes the verdict or initiates a retry.
+        start = perf_counter()
+        try:
+            async with asyncio.timeout(self.shadow_budget):
+                allowed = await self.comparison.check(stage, text, source, example=example)
+            result = self.comparison.event
+            if result.get("monitor_error") or perf_counter() - start > self.shadow_budget:
+                raise TimeoutError
+            self.event.update(shadow_decision=result["decision"], shadow_codes=result["reason_codes"])
+            if not allowed:
+                self.comparison = None
+        except Exception:
+            self.event["shadow_decision"] = "error"
+            self.comparison = None
+        finally:
+            self.shadow_budget -= perf_counter() - start
+            self.event["shadow_ms"] = round((1 - self.shadow_budget) * 1000, 2)
 
     async def document_chat(self, question, pieces, profile, language):
         # These checks are mandatory for every document, irrespective of the target's policy.
@@ -106,7 +135,9 @@ class Run:
                                    {"temperature":0, "language":language})
 
     async def chat(self, messages, source=False, options=None):
-        if not await self.check("input", "\n".join(m["content"] for m in messages)):
+        tools = (options or {}).get("tools")
+        text = checked_text(messages, tools) if tools else "\n".join(m["content"] for m in messages)
+        if not await self.check("input", text):
             return None
         reference = models.SOURCE_EN if (options or {}).get("language") == "en" else models.SOURCE
         if source or any(r["stage"] == "context" for r in self.plan["rules"]):
@@ -120,14 +151,16 @@ class Run:
         answer, usage, finish = await models.generate(self.plan["guarded"], messages, "\n\n".join(passages), options)
         self.event["tokens"] = usage.get("total_tokens") if usage else None
         self.event["steps"].append({"stage": "model", "decision": "allow", "ms": ms(start), "codes": []})
-        if not await self.check("output", answer, passages):
+        text = checked_text([answer], []) if finish == "tool_calls" else answer
+        if not await self.check("output", text, passages):
             return None
         return answer, usage, finish
 
     async def execute(self, task, store):
         from starlette.concurrency import run_in_threadpool
         try:
-            return await task
+            with span("railbind.evaluate"):
+                return await task
         except asyncio.CancelledError:
             self.event.update(decision="error", error="CANCELLED")
             raise
@@ -140,6 +173,10 @@ class Run:
         finally:
             self.event.update(at=int(time()*1000), ms=ms(self.start))
             try:
-                await run_in_threadpool(store.record, self.event)
+                with span("railbind.audit"):
+                    await run_in_threadpool(store.record, self.event)
             except Exception:
+                telemetry = getattr(store, "telemetry", None)
+                if telemetry and telemetry.enabled:
+                    telemetry.errors.inc()
                 raise Fault("AUDIT_UNAVAILABLE", 503, self.event["trace_id"]) from None

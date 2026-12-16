@@ -3,7 +3,7 @@ services:
     environment:
       RB_WORKER_URL: http://worker:8080
   worker:
-    image: railbind:0.8.0
+    image: railbind:0.9.0
     build: .
     read_only: true
     mem_limit: 1g

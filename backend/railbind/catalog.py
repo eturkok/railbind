@@ -62,6 +62,13 @@ def compile_binding(state, binding):
                 merged[key] = rule
     plan = {**roles, "rules": list(merged.values()), "versions": binding["policies"],
             "guardrail": binding.get("guardrail"), "instructions": instructions}
+    if binding.get("embedding"):
+        profile = find(state["models"], binding["embedding"], "INVALID_EMBEDDING")
+        if is_mcp or profile["role"] != "Embedding" or profile["profile"] != "embedding":
+            raise Fault("INVALID_EMBEDDING")
+        if not any(r["code"] == "SOURCE_REQUIRED" and r["action"] == "block" for r in plan["rules"]):
+            raise Fault("DOCUMENT_POLICY_REQUIRED")
+        plan["embedding"] = profile
     if is_mcp:
         # A tool override replaces the guardrail, never the destination, Guardian or route.
         compiled = {}
@@ -71,6 +78,19 @@ def compile_binding(state, binding):
                 "guardrail": ref, "tool_guardrails": {},
             })
         plan["tool_plans"] = {name: compiled[ref] for name, ref in overrides.items()}
+    return plan
+
+
+def compile_target(state, target):
+    validate_mode(target["mode"], target["active"])
+    plan = compile_binding(state, target["active"])
+    if shadow := target.get("shadow"):
+        candidate = {"guarded": target["active"]["guarded"], "guardian": target["active"]["guardian"],
+                     "guardrail": shadow["guardrail"]}
+        if target["mode"] == "MCP":
+            candidate["tool_guardrails"] = {}
+        plan["shadow"] = compile_binding(state, candidate)
+        plan["shadow_percent"] = shadow["percent"]
     return plan
 
 
@@ -102,6 +122,17 @@ def apply(state, command):
         if not command._discovered:
             raise Fault("NO_MCP_TOOLS")
         servers.append({**command.server.model_dump(), "tools": command._discovered})
+    elif kind == "refresh_mcp":
+        key = command.server_id
+        server = find(current.get("mcp_servers", []), key, "UNKNOWN_MCP")
+        if not command._discovered:
+            raise Fault("NO_MCP_TOOLS")
+        if server["tools"] == command._discovered:
+            raise Fault("NO_CHANGE")
+        server["tools"] = command._discovered
+        for item in current["targets"]:
+            if item["mode"] == "MCP" and item["active"]["guarded"] == key:
+                compile_target(current, item)
     elif kind == "model":
         key = command.model.id
         if any(m["id"] == key for m in current["models"]):
@@ -116,7 +147,16 @@ def apply(state, command):
             current["targets"].append(target)
         else:
             target = find(current["targets"], key, "UNKNOWN_TARGET")
-        if kind == "rollback":
+        if kind == "shadow":
+            comparison = {"guardrail": command.guardrail, "percent": command.percent} if command.guardrail else None
+            if comparison == target.get("shadow"):
+                raise Fault("NO_CHANGE")
+            target["shadow"] = comparison
+        elif kind == "route_status":
+            if command.enabled == target.get("enabled", True):
+                raise Fault("NO_CHANGE")
+            target["enabled"] = command.enabled
+        elif kind == "rollback":
             if not target["history"]:
                 raise Fault("NO_HISTORY")
             target["active"] = target["history"].pop()
@@ -127,8 +167,9 @@ def apply(state, command):
                     raise Fault("NO_CHANGE")
                 target["history"].append(target["active"])
             target["active"] = binding
-        validate_mode(target["mode"], target["active"])
-        compile_binding(current, target["active"])
+        if kind in ("bind", "rollback"):
+            target.pop("shadow", None)
+        compile_target(current, target)
     current["revision"] += 1
     current["changes"].insert(0, {"revision": current["revision"], "kind": kind, "ref": key,
                                    "at": int(time() * 1000)})
@@ -142,6 +183,8 @@ def validate_production(plan):
         if plan[role]["profile"] == "local":
             raise Fault("LOCAL_PROFILE_DENIED", 422)
         pinned_ip(plan[role])
+    if "embedding" in plan:
+        pinned_ip(plan["embedding"])
     for override in plan.get("tool_plans", {}).values():
         validate_production(override)
     for stage in ("input", "output"):
@@ -158,7 +201,7 @@ def publish(state, command, production=False):
     updated = materialize(state, command)
     if production:
         for item in updated["targets"]:
-            validate_production(compile_binding(updated, item["active"]))
+            validate_production(compile_target(updated, item))
     if trace := request_id.get():
         updated["changes"][0]["request_id"] = trace
     return updated
@@ -176,6 +219,7 @@ def materialize(state, command):
         validate_mode(target["mode"], new)
         if target["active"] != new:
             target["history"].append(target["active"])
+            target.pop("shadow", None)
             target["active"] = new
             changed = True
     if not changed:

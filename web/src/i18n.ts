@@ -35,6 +35,6 @@ export function words<T extends Record<string, [string, string]>>(pairs: T): { [
   }
   return map
 }
-export const modeName = (mode: string) => (mode === 'Karar API’si' ? L('Decision API', mode) : mode)
+export const modeName = (mode: string) => mode === 'MaaS' ? 'AI Gateway' : (mode === 'Karar API’si' ? L('Decision API', mode) : mode)
 export const percent = (value: number) =>
   new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1 }).format(value)

@@ -47,7 +47,9 @@ kind: Deployment
 metadata:
   name: {{ $name }}
 spec:
+  {{- if not (and (eq $role "runtime") $root.Values.autoscaling.enabled) }}
   replicas: {{ $cfg.replicas }}
+  {{- end }}
   strategy:
     type: RollingUpdate
     rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
@@ -101,6 +103,10 @@ spec:
           ports:
             - name: service
               containerPort: 8080
+            {{- if and $root.Values.monitoring.enabled (ne $role "worker") }}
+            - name: metrics
+              containerPort: 9090
+            {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -121,15 +127,29 @@ spec:
             - name: RB_MIN_CATALOG_REVISION
               value: {{ $dc.minCatalogRevision | quote }}
             {{- end }}
+            {{- if $dc.minCatalogSha256 }}
+            {{- if and $dc.enabled (ne $role "worker") }}
+            - name: RB_MIN_CATALOG_SHA256
+              value: {{ $dc.minCatalogSha256 | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if ne $role "worker" }}
+            - name: RB_DB_POOL_SIZE
+              value: {{ $root.Values.database.poolSize | quote }}
+            {{- if $root.Values.monitoring.enabled }}
+            - name: RB_METRICS_PORT
+              value: "9090"
+            {{- end }}
+            {{- end }}
             - name: RB_HOSTS
               value: {{ printf "localhost,127.0.0.1,%s,%s.%s.svc,%s" $name $name $root.Release.Namespace (required "hosts is required" $root.Values.hosts) | quote }}
             {{- if eq $role "admin" }}
             - name: RB_PUBLIC_ORIGIN
               value: {{ required "publicOrigin must be HTTPS" $root.Values.publicOrigin | quote }}
-            {{- if $root.Values.worker.enabled }}
+            {{- end }}
+            {{- if and $root.Values.worker.enabled (or (eq $role "admin") (and (eq $role "runtime") $root.Values.worker.runtimeDocuments)) }}
             - name: RB_WORKER_URL
               value: {{ printf "https://%s-worker.%s.svc:8080" $root.Release.Name $root.Release.Namespace | quote }}
-            {{- end }}
             {{- end }}
             {{- if $root.Values.caSecret }}
             - name: RB_CA_FILE

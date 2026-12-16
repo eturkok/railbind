@@ -24,7 +24,7 @@ async def validate_payload(request, origin):
     ):
         raise Fault("JSON_REQUIRED", 415)
     size = headers.get("content-length", "")
-    limit = MAX_TRIAL if request.url.path == "/api/test" else MAX_JSON
+    limit = MAX_TRIAL if request.url.path in ("/api/test", "/v1/documents/chat") else MAX_JSON
     if (len(headers.getlist("content-length")) != 1 or "transfer-encoding" in headers
             or not size.isascii() or not size.isdecimal() or len(size) > 8 or int(size) > limit):
         raise Fault("INVALID_SIZE", 413)

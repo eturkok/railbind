@@ -52,7 +52,7 @@ const html = `<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>RailBind 0.8.0 · Offline demo</title>
+<title>RailBind 0.9.0 · Offline demo</title>
 ${base.match(/<link rel="icon".*?>/)[0]}
 <script>${scripts[0]}</script>
 <style>${css}</style>

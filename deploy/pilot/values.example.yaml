@@ -13,7 +13,7 @@ admin:
 runtime:
   gatewaySources:
     - namespace: gateways
-      podLabels: {app.kubernetes.io/name: maas-gateway}
+      podLabels: {app.kubernetes.io/name: ai-gateway}
     - namespace: gateways
       podLabels: {app.kubernetes.io/name: mcp-gateway}
 worker:

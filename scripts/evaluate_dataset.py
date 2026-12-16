@@ -1,4 +1,4 @@
-"""Run an operator-supplied evaluation corpus through the pilot MaaS gateway."""
+"""Run an operator-supplied evaluation corpus through the pilot AI Gateway."""
 import argparse
 from collections import Counter
 from hashlib import sha256

@@ -1,0 +1,89 @@
+{{- $h := .Values.autoscaling }}
+{{- $m := .Values.monitoring }}
+{{- with .Values.multiDC.minCatalogSha256 }}
+{{- if not (and $.Values.multiDC.enabled (regexMatch "^[a-f0-9]{64}$" (toString .))) }}
+{{- fail "Pin the digest of the minimum revision in multi-DC mode" }}
+{{- end }}
+{{- end }}
+{{- if or (not (regexMatch "^[1-9][0-9]?$" (toString .Values.database.poolSize))) (gt (int .Values.database.poolSize) 64) }}
+{{- fail "database.poolSize must be between 1 and 64" }}
+{{- end }}
+{{- if and .Values.worker.runtimeDocuments (not .Values.worker.enabled) }}
+{{- fail "Runtime documents require an enabled scanning worker" }}
+{{- end }}
+{{- if and .Values.runtime.enabled $h.enabled }}
+{{- range $v := list $h.minReplicas $h.maxReplicas $h.targetCPU }}
+{{- if not (regexMatch "^[1-9][0-9]{0,3}$" (toString $v)) }}
+{{- fail "Use positive integer autoscaling settings" }}
+{{- end }}
+{{- end }}
+{{- if or (lt (int $h.minReplicas) 2) (lt (int $h.maxReplicas) (int $h.minReplicas)) (gt (int $h.targetCPU) 100) }}
+{{- fail "Check the HPA range and CPU percentage" }}
+{{- end }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ .Release.Name }}-runtime
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: {{ .Release.Name }}-runtime}
+  minReplicas: {{ int $h.minReplicas }}
+  maxReplicas: {{ int $h.maxReplicas }}
+  behavior:
+    scaleDown: {stabilizationWindowSeconds: 300}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: {{ int $h.targetCPU }}}
+{{- end }}
+{{- if and $m.podMonitor (not $m.enabled) }}
+{{- fail "PodMonitor requires monitoring.enabled" }}
+{{- end }}
+{{- if $m.enabled }}
+{{- if not (and $m.namespace (kindIs "map" $m.podLabels) $m.podLabels) }}
+{{- fail "Limit monitoring to explicit namespace and pod labels" }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-scrape
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+    matchExpressions:
+      - {key: app.kubernetes.io/component, operator: In, values: [admin, runtime]}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{protocol: TCP, port: 9090}]
+      from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $m.namespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $m.podLabels | nindent 14 }}
+{{- if $m.podMonitor }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ .Release.Name }}-metrics
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+    matchExpressions:
+      - {key: app.kubernetes.io/component, operator: In, values: [admin, runtime]}
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s
+      path: /metrics
+      relabelings:
+        - {targetLabel: railbind, replacement: {{ .Release.Name | quote }}}
+        - {sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_component], targetLabel: component}
+        - {sourceLabels: [__meta_kubernetes_pod_label_railbind_io_site], targetLabel: site}
+{{- end }}
+{{- end }}

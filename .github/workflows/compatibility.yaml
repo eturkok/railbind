@@ -23,7 +23,7 @@ jobs:
       - name: Install candidate versions in this disposable checkout
         run: |
           python -m venv .venv
-          .venv/bin/python -m pip install fastapi==0.168.1 uvicorn httpx httpx2 pytest pypdf "psycopg[binary]"
+          .venv/bin/python -m pip install fastapi==0.168.1 uvicorn httpx httpx2 pytest pypdf "psycopg[binary,pool]" opentelemetry-api prometheus-client PyYAML
           .venv/bin/python -m pip check
           npm --prefix web ci --no-fund --no-audit
           npm --prefix web install --no-save --package-lock=false --no-fund --no-audit react@19.3.0 react-dom@19.3.0 typescript@7.0.2

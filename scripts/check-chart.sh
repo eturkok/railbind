@@ -46,3 +46,18 @@ for invalid in 'migration.enabled=true' 'multiDC.site=unknown' 'multiDC.sites[1]
     exit 1
   fi
 done
+
+ops=("${dc[@]}" -f deploy/multi-dc/dc-a.yaml --set autoscaling.enabled=true --set monitoring.enabled=true --set monitoring.podMonitor=true --set worker.enabled=true --set worker.runtimeDocuments=true)
+helm template rb "$chart" "${ops[@]}" > "$render"
+grep -q '^kind: HorizontalPodAutoscaler$' "$render"
+grep -q '^kind: PodMonitor$' "$render"
+test "$(grep -c 'containerPort: 9090' "$render")" -eq 2
+test "$(grep -c 'name: RB_WORKER_URL' "$render")" -eq 2
+test "$(grep -c '^  replicas:' "$render")" -eq 2
+for invalid in 'autoscaling.minReplicas=1' 'autoscaling.maxReplicas=1' 'autoscaling.targetCPU=101' \
+               'monitoring.namespace=' 'database.poolSize=65' 'worker.enabled=false' 'multiDC.minCatalogSha256=invalid'; do
+  if helm template rb "$chart" "${ops[@]}" --set "$invalid" >/dev/null 2>&1; then
+    echo "Unexpected acceptance of $invalid" >&2
+    exit 1
+  fi
+done

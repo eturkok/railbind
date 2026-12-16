@@ -2,7 +2,7 @@
 import threading
 from time import monotonic
 
-from .catalog import compile_binding, validate_mode, validate_production
+from .catalog import compile_target, validate_production
 from .contracts import Fault
 from .settings import positive_env
 
@@ -37,13 +37,19 @@ class Runtime:
     def fresh(self):
         """Check the writer for every site request, even with a compiled plan in memory."""
         try:
-            current, digest = self.store.read_versioned()
+            with self._lock:
+                known = self._snapshot[0] if self._snapshot else None
+            current, digest = self.store.read_versioned(known)
         except Fault:
             raise
         except Exception:
             raise Fault("CATALOG_UNAVAILABLE", 503) from None
         # Network waits are outside the lock. A slower request must not evict a newer plan.
         with self._lock:
+            if current is None:
+                if not self._snapshot or self._snapshot[0] != known or digest != self._digest:
+                    raise Fault("CATALOG_BEHIND", 503)
+                return self._snapshot, digest
             if self._snapshot and current["revision"] < self._snapshot[0]:
                 raise Fault("CATALOG_BEHIND", 503)
             if self._snapshot and digest == self._digest:
@@ -56,8 +62,9 @@ class Runtime:
         try:
             routes = {}
             for target in current["targets"]:
-                validate_mode(target["mode"], target["active"])
-                plan = compile_binding(current, target["active"])
+                if target.get("enabled", True) is False:
+                    continue
+                plan = compile_target(current, target)
                 if target["id"] in routes:
                     raise ValueError
                 if self.store.production:

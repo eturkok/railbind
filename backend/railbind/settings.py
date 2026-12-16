@@ -56,10 +56,10 @@ def check_production(mode, database, hosts, origin):
         if (parsed.scheme != "https" or not parsed.hostname or parsed.hostname not in hosts
                 or parsed.path or parsed.username is not None or parsed.query or parsed.fragment):
             raise ValueError("Specify the admin HTTPS origin and matching RB_HOSTS")
-        if os.getenv("RB_WORKER_URL"):
-            from .documents import enabled
-            if not enabled():
-                raise ValueError("Invalid HTTPS worker endpoint")
+    if os.getenv("RB_WORKER_URL"):
+        from .documents import enabled
+        if not enabled():
+            raise ValueError("Invalid HTTPS worker endpoint")
     try:
         mapping = decode(os.getenv("RB_ENDPOINTS", "{}"))
         if not isinstance(mapping, dict) or not mapping:

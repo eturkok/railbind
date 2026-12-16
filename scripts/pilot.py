@@ -65,7 +65,7 @@ def run(config, clients):
     routes = {item["id"]:item for item in catalog["targets"]}
     chat = config["chat_target"]
     mcp = config["mcp_target"]
-    require(routes[chat]["mode"] in ("Proxy","MaaS") and routes[mcp]["mode"] == "MCP", "Wrong route types")
+    require(routes[chat]["mode"] in ("Proxy","AI Gateway","MaaS") and routes[mcp]["mode"] == "MCP", "Wrong route types")
     for key in (chat,mcp):
         require(routes[key]["active"].get("guardrail") == config["guardrail"], "Unexpected active guardrail")
     test_text = "Synthetic test test@example.org"

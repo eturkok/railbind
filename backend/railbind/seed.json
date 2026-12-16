@@ -104,7 +104,7 @@
     {
       "id": "staff-chat",
       "name": "Çalışan asistanı",
-      "mode": "MaaS",
+      "mode": "AI Gateway",
       "active": {
         "policies": [
           "base@1"

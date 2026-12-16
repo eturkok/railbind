@@ -1,11 +1,14 @@
 """One atomic catalog revision per publication. Events contain decision metadata only."""
 from contextlib import contextmanager
+from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
 from .catalog import publish
 from .contracts import Fault
 from .site import configured_site
+from .database import WriterPool
+from .telemetry import audit
 
 SCHEMA = 1
 WORKSPACE = ":shared-v6:"
@@ -16,15 +19,21 @@ class Store:
     def __init__(self, dsn, tenant="local", production=False, *, initialize=True):
         self.dsn = str(dsn)
         self.production = production
+        self.telemetry = None
         self.tenant = tenant
         self.postgres = self.dsn.startswith(("postgresql://", "postgres://"))
+        self.pool = WriterPool() if self.postgres else None
         self.marker = ("production:" if production else "development:") + tenant
         self.site = None
-        if initialize:
-            self._initialize()
-        self.site = configured_site()
-        if not initialize:
-            self.check_schema()
+        try:
+            if initialize:
+                self._initialize()
+            self.site = configured_site()
+            if not initialize:
+                self.check_schema()
+        except Exception:
+            self.close()
+            raise
 
     def check_schema(self):
         """A serving replica can check readiness without running DDL."""
@@ -73,31 +82,40 @@ class Store:
         if self.postgres:
             import psycopg
             try:
-                # libpq tries the DSN hosts before a transaction starts. Never replay a write.
-                with psycopg.connect(self.dsn, connect_timeout=3, gssencmode="disable",
-                                     target_session_attrs="read-write",
-                                     options="-c statement_timeout=5000") as db:
+                with self.pool.connection(self.dsn) as db:
                     yield db
             except psycopg.OperationalError:
                 raise Fault("DATABASE_UNAVAILABLE", 503) from None
         else:
             db = sqlite3.connect(self.dsn, timeout=5)
+            db.create_function("rb_sha256", 1, lambda raw: sha256(raw.encode()).hexdigest())
             try:
                 with db:
                     yield db
             finally:
                 db.close()
 
-    def _site_catalog(self, db):
-        # The writer may change between connections. Check the installation and the
-        # catalog together, including on the write that records a decision.
-        row = db.execute("SELECT i.owner, s.version, c.rev, c.body FROM installation i "
-                         "CROSS JOIN rb_schema s CROSS JOIN catalog c "
-                         "WHERE i.id=1 AND s.id=1 AND c.id=1").fetchone()
+    def close(self):
+        if self.pool:
+            self.pool.close()
+
+    def _site_catalog(self, db, *, known=None, metadata=False):
+        # Validate installation, writer and content in the same statement. A hot
+        # replica retrieves only a digest. Never trust a revision number alone.
+        if self.postgres:
+            digest = "encode(sha256(convert_to(c.body, 'UTF8')), 'hex')"
+            writer = " AND NOT pg_is_in_recovery() AND current_setting('transaction_read_only')='off'"
+        else:
+            digest, writer = "rb_sha256(c.body)", ""
+        body = "NULL" if metadata else "CASE WHEN c.rev <> ? THEN c.body END"
+        sql = f"""SELECT i.owner, s.version, c.rev, {digest}, {body}
+                  FROM installation i CROSS JOIN rb_schema s CROSS JOIN catalog c
+                  WHERE i.id=1 AND s.id=1 AND c.id=1{writer}"""
+        row = self.run(db, sql, () if metadata else (known or 0,)).fetchone()
         if not row or row[:2] != (self.marker, SCHEMA):
             raise Fault("DATABASE_NOT_READY", 503)
-        revision, raw = row[2:]
-        digest = self.site.observe(revision, raw)
+        revision, digest, raw = row[2:]
+        self.site.observe_digest(revision, digest)
         return revision, raw, digest
 
     @contextmanager
@@ -106,7 +124,7 @@ class Store:
             if metrics:
                 db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ" if self.postgres else "BEGIN")
             if self.site:
-                self._site_catalog(db)
+                self._site_catalog(db, metadata=True)
             yield db
 
     def _upgrade_catalog(self, db):
@@ -144,10 +162,12 @@ class Store:
     def read(self):
         return self.read_versioned()[0]
 
-    def read_versioned(self):
+    def read_versioned(self, known=None):
         with self._database() as db:
             if self.site:
-                rev, raw, digest = self._site_catalog(db)
+                rev, raw, digest = self._site_catalog(db, known=known)
+                if known == rev:
+                    return None, digest
             else:
                 rev, raw = db.execute("SELECT rev, body FROM catalog WHERE id=1").fetchone()
                 digest = None
@@ -187,6 +207,8 @@ class Store:
             self.run(db, "INSERT INTO audit VALUES (?, ?)", (updated["revision"], json.dumps(updated["changes"][0])))
         if self.site:
             self.site.committed(updated["revision"], raw)
+        if self.production:
+            audit("catalog", updated["changes"][0])
         return updated
 
     def record(self, event):
@@ -195,6 +217,11 @@ class Store:
         with self.connect() as db:
             self.run(db, "INSERT INTO events VALUES (?, ?, ?)",
                      (event["trace_id"], event["at"], json.dumps(event)))
+
+        if self.production:
+            audit("decision", event)
+        if self.telemetry:
+            self.telemetry.decision(event)
 
     def events(self):
         with self.connect() as db:

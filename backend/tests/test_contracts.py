@@ -63,7 +63,7 @@ def test_router_boundaries_behind_gateways(tmp_path):
     runtime = create_app(db, "runtime")
     paths = set(admin.openapi()["paths"])
     assert "/api/action" in paths and all(not route.startswith("/v1/") for route in paths)
-    assert set(runtime.openapi()["paths"]) == {"/health", "/live", "/v1/evaluate", "/v1/chat/completions", "/v1/mcp/{target}"}
+    assert set(runtime.openapi()["paths"]) == {"/health", "/live", "/v1/evaluate", "/v1/chat/completions", "/v1/documents/chat", "/v1/mcp/{target}"}
     with TestClient(admin) as client:
         for path in ("/api/metrics", "/api/state"):
             assert client.get(path).status_code == 200

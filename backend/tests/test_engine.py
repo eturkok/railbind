@@ -62,7 +62,7 @@ def test_output_redaction(client):
     assert "çıktı testi" not in str(event)
 
 
-@pytest.mark.parametrize("params", [{"model": "unknown"}, {"stream": True}, {"model": "local-app"},
+@pytest.mark.parametrize("params", [{"model": "unknown"}, {"stream": "true"}, {"model": "local-app"},
                                     {"tools": []}, {"policy": "base@1"}])
 def test_invalid(client, params):
     res = chat(client, "sensitive", **params)

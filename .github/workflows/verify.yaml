@@ -30,6 +30,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: make setup
+      - run: .venv/bin/python -c "import prometheus_client, psycopg_pool, yaml"
       - run: make lint
       - run: make quality
       - run: make package

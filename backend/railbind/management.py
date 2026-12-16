@@ -1,4 +1,6 @@
 """Gateway-facing configuration and testing endpoints."""
+from hashlib import sha256
+import json
 import time
 
 from fastapi import APIRouter
@@ -48,10 +50,30 @@ def management_router(store: Store, days: int, mode: str) -> APIRouter:
     def discard_draft(body: DraftRef):
         return store.discard_draft(body)
 
+    async def discover(server_id, revision):
+        current = await run_in_threadpool(store.read)
+        if current["revision"] != revision:
+            raise Fault("STALE_REVISION", 409)
+        server = find(current.get("mcp_servers", []), server_id, "UNKNOWN_MCP")
+        if server["profile"] != "mcp":
+            raise Fault("LOCAL_PROFILE_DENIED")
+        tools = sorted(await mcp_client.discover(server), key=lambda t: t["name"])
+        digest = sha256(json.dumps(tools, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        return {"tools": tools, "sha256": digest, "revision": revision}
+
+    @router.post("/mcp/{server_id}/preview")
+    async def preview(server_id: str, revision: int):
+        return await discover(server_id, revision)
+
     @router.post("/action")
     async def action(command: Action):
         if command.kind == "mcp":
             command._discovered = await mcp_client.discover(command.server.model_dump())
+        if command.kind == "refresh_mcp":
+            result = await discover(command.server_id, command.revision)
+            if result["sha256"] != command.expected_sha256:
+                raise Fault("MCP_SCHEMA_CHANGED", 409)
+            command._discovered = result["tools"]
         if command.kind == "model":
             await models.verify(command.model.model_dump())
         return await run_in_threadpool(store.change, command)

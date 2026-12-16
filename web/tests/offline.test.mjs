@@ -172,7 +172,7 @@ test('one guardrail can protect an LLM and an MCP target with per-tool guardrail
   const save = cmd => api('action', {revision:api('state').catalog.revision, ...cmd})
   const saved = save({kind:'guardrail', family:'shared', name:'Common checks', policies:['base@1']})
   const mcp = saved.targets.find(t => t.mode === 'MCP')
-  const llm = saved.targets.find(t => t.mode === 'MaaS')
+  const llm = saved.targets.find(t => t.mode === 'AI Gateway')
   save({kind:'guardrail', family:'private', name:'Privacy', policies:['privacy@1']})
   const scoped = {...mcp.active, tool_guardrails:{search_documents:'private@1'}, guardrail:'shared@1'}
   save({kind:'bind', target:llm.id, binding:{...llm.active, guardrail:'shared@1'}})

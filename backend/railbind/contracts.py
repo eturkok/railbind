@@ -2,6 +2,7 @@
 from typing import Annotated, Literal
 from pydantic import BaseModel, PrivateAttr, ConfigDict, Field, StringConstraints, model_validator
 
+from .functions import Proposal, Tool, ToolResult, checked_text, validate_history
 from .rules import Code, MAX_RULES, RULES, Stage
 
 Route = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{1,47}$")]
@@ -26,14 +27,19 @@ class Message(Strict):
 
 class Chat(Strict):
     model: Route
-    messages: list[Message] = Field(min_length=1, max_length=32)
-    stream: Literal[False] = False
+    messages: list[Message | Proposal | ToolResult] = Field(min_length=1, max_length=32)
+    stream: bool = False
+    tools: list[Tool] | None = Field(default=None, min_length=1, max_length=32)
     temperature: float | None = Field(default=None, ge=0, le=2)
     max_tokens: int | None = Field(default=None, ge=1, le=8192)
 
     @model_validator(mode="after")
     def valid_messages(self):
-        if self.messages[-1].role != "user" or sum(len(m.content) for m in self.messages) > 64000:
+        validate_history(self.messages, self.tools or [])
+        if self.tools:
+            data = self.model_dump(exclude_none=True)
+            checked_text(data["messages"], data["tools"])
+        elif sum(len(m.content) for m in self.messages) > 64000:
             raise ValueError("invalid messages")
         return self
 
@@ -73,7 +79,16 @@ class Instruction(Strict):
 ToolName = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_.-]{1,128}$")]
 
 
+class DocumentChat(Strict):
+    model: Route
+    text: Text
+    document: str = Field(min_length=1, max_length=6990508)
+    file_type: Literal["txt", "pdf"]
+    language: Literal["en", "tr"] = "en"
+
+
 class Binding(Strict):
+    embedding: Route | None = None
     guardrail: Version | None = None
     policies: list[Version] = Field(default_factory=list, max_length=12)
     guardian: Route
@@ -173,7 +188,7 @@ class AddTarget(Change):
     kind: Literal["target"]
     target: Route
     name: Name
-    mode: Literal["MaaS", "Proxy", "Karar API’si", "MCP"]
+    mode: Literal["AI Gateway", "MaaS", "Proxy", "Karar API’si", "MCP"]
     binding: Binding
 
 
@@ -237,7 +252,27 @@ class Batch(Change):
         return self
 
 
-Action = Annotated[AddPolicy | AddGuardrail | AddMcp | AddTarget | AddModel | Bind | Rollback | Batch, Field(discriminator="kind")]
+class Shadow(Change):
+    kind: Literal["shadow"]
+    target: Route
+    guardrail: Version | None
+    percent: int = Field(default=100, ge=1, le=100)
+
+
+class RouteStatus(Change):
+    kind: Literal["route_status"]
+    target: Route
+    enabled: bool
+
+
+class RefreshMcp(Change):
+    kind: Literal["refresh_mcp"]
+    server_id: Route
+    expected_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    _discovered: list[dict] = PrivateAttr(default_factory=list)
+
+
+Action = Annotated[Shadow | RouteStatus | RefreshMcp | AddPolicy | AddGuardrail | AddMcp | AddTarget | AddModel | Bind | Rollback | Batch, Field(discriminator="kind")]
 
 
 class Draft(PolicySpec):

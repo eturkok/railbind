@@ -15,6 +15,12 @@ spec:
             matchLabels:
               app.kubernetes.io/instance: {{ .Release.Name }}
               app.kubernetes.io/component: admin
+        {{- if .Values.worker.runtimeDocuments }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: runtime
+        {{- end }}
       ports:
         - {port: 8080, protocol: TCP}
   egress:

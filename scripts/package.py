@@ -23,7 +23,7 @@ files = {
     "web/package.json", "web/package-lock.json", "web/tsconfig.json", "web/build.mjs",
     "web/dist/index.html", "web/dist/assets/licenses.txt", "web/demo.mjs", "dist/RailBind_Demo.html"
 }
-for pattern in ("docs/assets/*.svg", "deploy/multi-dc/*.yaml", "backend/railbind/*.py", "backend/tests/*.py", "deploy/railbind/**/*.yaml",
+for pattern in ("docs/assets/*.svg", "deploy/monitoring/*.yaml", "deploy/monitoring/*.json", "deploy/multi-dc/*.yaml", "backend/railbind/*.py", "backend/tests/*.py", "deploy/railbind/**/*.yaml",
                 "web/src/**/*.tsx", "web/src/**/*.ts", "web/src/**/*.css", "web/tests/*.test.mjs",
                 "scripts/*.py", "scripts/*.mjs", "scripts/*.sh", "scripts/*.cjs"):
     files.update(str(p.relative_to(base)) for p in base.glob(pattern))

@@ -49,7 +49,7 @@ spec:
         - ipBlock: {cidr: {{ $peer.cidr | quote }}}
       ports: [{protocol: TCP, port: {{ int $peer.port }}}]
     {{- end }}
-    {{- if and (eq $role "admin") $.Values.worker.enabled }}
+    {{- if and (or (eq $role "admin") (and (eq $role "runtime") $.Values.worker.runtimeDocuments)) $.Values.worker.enabled }}
     - to:
         - podSelector:
             matchLabels:

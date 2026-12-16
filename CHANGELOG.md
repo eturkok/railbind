@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 — 2026-12-16
+
+- Pool PostgreSQL sessions and compare catalog digests before fetching changed plans. Pin a trusted minimum revision and SHA-256 at each site.
+- Expose optional Prometheus metrics on a dedicated port, OpenTelemetry spans and structured audit records. Configure runtime autoscaling, alerts and a Grafana dashboard.
+- Sample a candidate guardrail against real chat and MCP stages without replaying a model completion or tool call. Pause and resume routes. Preview and verify an MCP schema refresh.
+- Inspect function definitions, proposals and results. Return SSE chunks only after output checks and audit. Enable scanned TXT and PDF requests on designated routes.
+
+Upgrade all replicas before using new catalog fields. Drain older runtimes before pausing routes. Verify site health, gateway isolation and upstream capacity before admitting traffic.
+
 ## 0.8.0 — 2026-12-16
 
 Run RailBind in multiple active data centers behind your existing AI, MCP and management gateways.

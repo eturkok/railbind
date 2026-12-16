@@ -180,6 +180,7 @@
           },
           "mode": {
             "enum": [
+              "AI Gateway",
               "MaaS",
               "Proxy",
               "Karar API’si",
@@ -214,6 +215,28 @@
           "binding"
         ],
         "title": "AddTarget",
+        "type": "object"
+      },
+      "Arguments": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "maxLength": 32000,
+            "minLength": 2,
+            "title": "Arguments",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "title": "Arguments",
         "type": "object"
       },
       "Batch": {
@@ -286,6 +309,18 @@
       "Binding": {
         "additionalProperties": false,
         "properties": {
+          "embedding": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9-]{1,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding"
+          },
           "guarded": {
             "pattern": "^[a-z][a-z0-9-]{1,47}$",
             "title": "Guarded",
@@ -343,6 +378,31 @@
         "title": "Binding",
         "type": "object"
       },
+      "Call": {
+        "additionalProperties": false,
+        "properties": {
+          "function": {
+            "$ref": "#/components/schemas/Arguments"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "function",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "function"
+        ],
+        "title": "Call",
+        "type": "object"
+      },
       "Chat": {
         "additionalProperties": false,
         "properties": {
@@ -361,7 +421,17 @@
           },
           "messages": {
             "items": {
-              "$ref": "#/components/schemas/Message"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Message"
+                },
+                {
+                  "$ref": "#/components/schemas/Proposal"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolResult"
+                }
+              ]
             },
             "maxItems": 32,
             "minItems": 1,
@@ -374,7 +444,6 @@
             "type": "string"
           },
           "stream": {
-            "const": false,
             "default": false,
             "title": "Stream",
             "type": "boolean"
@@ -391,6 +460,22 @@
               }
             ],
             "title": "Temperature"
+          },
+          "tools": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Tool"
+                },
+                "maxItems": 32,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tools"
           }
         },
         "required": [
@@ -485,6 +570,98 @@
           "trace_id"
         ],
         "title": "Decision",
+        "type": "object"
+      },
+      "Definition": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "strict": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strict"
+          }
+        },
+        "required": [
+          "name",
+          "parameters"
+        ],
+        "title": "Definition",
+        "type": "object"
+      },
+      "DocumentChat": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "maxLength": 6990508,
+            "minLength": 1,
+            "title": "Document",
+            "type": "string"
+          },
+          "file_type": {
+            "enum": [
+              "txt",
+              "pdf"
+            ],
+            "title": "File Type",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "tr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "model": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Model",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 32000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "text",
+          "document",
+          "file_type"
+        ],
+        "title": "DocumentChat",
         "type": "object"
       },
       "Draft": {
@@ -845,6 +1022,76 @@
         "title": "Profile",
         "type": "object"
       },
+      "Proposal": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 32000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "role": {
+            "const": "assistant",
+            "title": "Role",
+            "type": "string"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/Call"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Tool Calls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "role",
+          "tool_calls"
+        ],
+        "title": "Proposal",
+        "type": "object"
+      },
+      "RefreshMcp": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expected Sha256",
+            "type": "string"
+          },
+          "kind": {
+            "const": "refresh_mcp",
+            "title": "Kind",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "server_id": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Server Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "server_id",
+          "expected_sha256"
+        ],
+        "title": "RefreshMcp",
+        "type": "object"
+      },
       "Rollback": {
         "additionalProperties": false,
         "properties": {
@@ -870,6 +1117,38 @@
           "target"
         ],
         "title": "Rollback",
+        "type": "object"
+      },
+      "RouteStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "route_status",
+            "title": "Kind",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "target",
+          "enabled"
+        ],
+        "title": "RouteStatus",
         "type": "object"
       },
       "Rule": {
@@ -910,6 +1189,100 @@
           "action"
         ],
         "title": "Rule",
+        "type": "object"
+      },
+      "Shadow": {
+        "additionalProperties": false,
+        "properties": {
+          "guardrail": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9-]{1,47}@[1-9][0-9]{0,9}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardrail"
+          },
+          "kind": {
+            "const": "shadow",
+            "title": "Kind",
+            "type": "string"
+          },
+          "percent": {
+            "default": 100,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Percent",
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "target",
+          "guardrail"
+        ],
+        "title": "Shadow",
+        "type": "object"
+      },
+      "Tool": {
+        "additionalProperties": false,
+        "properties": {
+          "function": {
+            "$ref": "#/components/schemas/Definition"
+          },
+          "type": {
+            "const": "function",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "function"
+        ],
+        "title": "Tool",
+        "type": "object"
+      },
+      "ToolResult": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 32000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "const": "tool",
+            "title": "Role",
+            "type": "string"
+          },
+          "tool_call_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Tool Call Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "tool_call_id",
+          "content"
+        ],
+        "title": "ToolResult",
         "type": "object"
       },
       "Trial": {
@@ -1075,7 +1448,7 @@
   },
   "info": {
     "title": "RailBind",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1094,12 +1467,24 @@
                     "mcp": "#/components/schemas/AddMcp",
                     "model": "#/components/schemas/AddModel",
                     "policy": "#/components/schemas/AddPolicy",
+                    "refresh_mcp": "#/components/schemas/RefreshMcp",
                     "rollback": "#/components/schemas/Rollback",
+                    "route_status": "#/components/schemas/RouteStatus",
+                    "shadow": "#/components/schemas/Shadow",
                     "target": "#/components/schemas/AddTarget"
                   },
                   "propertyName": "kind"
                 },
                 "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Shadow"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RouteStatus"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RefreshMcp"
+                  },
                   {
                     "$ref": "#/components/schemas/AddPolicy"
                   },
@@ -1230,6 +1615,55 @@
           }
         },
         "summary": "Discard Draft",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/mcp/{server_id}/preview": {
+      "post": {
+        "operationId": "preview_api_mcp__server_id__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "title": "Server Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "title": "Revision",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
         "tags": [
           "Management"
         ]
@@ -1434,7 +1868,8 @@
             "content": {
               "application/json": {
                 "schema": {}
-              }
+              },
+              "text/event-stream": {}
             },
             "description": "Successful Response"
           },
@@ -1450,6 +1885,45 @@
           }
         },
         "summary": "Proxy",
+        "tags": [
+          "Runtime"
+        ]
+      }
+    },
+    "/v1/documents/chat": {
+      "post": {
+        "operationId": "document_chat_v1_documents_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentChat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Document Chat",
         "tags": [
           "Runtime"
         ]

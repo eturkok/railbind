@@ -22,6 +22,7 @@ from .settings import check_production, installation, positive_env
 from .boundary import ValidatedRequests, access_record
 from .correlation import correlation_id, request_id
 from .store import Store
+from .telemetry import Telemetry, span
 
 WEB = Path(__file__).resolve().parents[2] / "web/dist"
 
@@ -44,6 +45,7 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
     if production:
         check_production(mode, database, hosts, external)
     store = Store(database, tenant, production, initialize=not production)
+    telemetry = store.telemetry = Telemetry(store, mode)
     runtime = Runtime(store, cache=mode=="runtime")
     days = positive_env("RB_RETENTION_DAYS", 30, 3650)
     slots = asyncio.Semaphore(positive_env("RB_CONCURRENCY", 32, 500))
@@ -59,6 +61,7 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
 
     @asynccontextmanager
     async def lifespan(_):
+        telemetry.start()
         task = asyncio.create_task(cleanup()) if mode != "runtime" else None
         try:
             yield
@@ -67,8 +70,10 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
+            await run_in_threadpool(telemetry.close)
+            await run_in_threadpool(store.close)
 
-    app = FastAPI(title="RailBind",version="0.8.0",docs_url=None,redoc_url=None,lifespan=lifespan)
+    app = FastAPI(title="RailBind",version="0.9.0",docs_url=None,redoc_url=None,lifespan=lifespan)
     app.state.store = store
     app.state.retention_ok = True
     app.state.runtime = runtime
@@ -101,6 +106,10 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
 
     @app.middleware("http")
     async def correlate(request: Request, call_next):
+        with span("railbind.http"):
+            return await serve(request, call_next)
+
+    async def serve(request: Request, call_next):
         trace = correlation_id(request.headers.get("x-request-id"))
         context = request_id.set(trace)
         status = 500
@@ -113,6 +122,7 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
                 response.headers["X-RailBind-Site"] = store.site.name
             return response
         finally:
+            telemetry.response(request.scope, status, started)
             request_id.reset(context)
             if production:
                 access_record(request.scope, trace, status, started, mode, store.site)
@@ -139,6 +149,8 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
             if production:
                 store.check_schema()
             rev, routes = runtime.snapshot()
+        if telemetry.enabled:
+            telemetry.revision.set(rev)
         if not app.state.retention_ok:
             raise Fault("RETENTION_FAILURE",503)
         if mode=="runtime" and production and not routes:
