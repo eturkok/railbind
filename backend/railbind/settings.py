@@ -34,6 +34,8 @@ def verify_database(dsn):
     if (not dsn.startswith(("postgres://", "postgresql://"))
             or config.get("sslmode") != "verify-full" or not config.get("sslrootcert")
             or not config.get("host") or "/" in config["host"] or not config.get("dbname")
+            or any(not host.strip() for host in config["host"].split(","))
+            or config.get("target_session_attrs", "read-write") not in ("any", "read-write", "primary")
             or config.get("service")):
         raise ValueError("Use a named PostgreSQL database with sslmode=verify-full and sslrootcert")
 

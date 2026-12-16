@@ -368,7 +368,7 @@ export function App({ initialPage, initial }: { initialPage?: Page; initial?: Sn
                 <div>
                   <h3>{L('Workspace', 'Çalışma alanı')}</h3>
                   <p>
-                    {session.tenant} · RailBind 0.7.0 · r{revision}
+                    {session.tenant}{session.site && ` · ${session.site}`} · RailBind 0.8.0 · r{revision}
                   </p>
                 </div>
                 <button onClick={() => navigate('guide')}>
@@ -425,7 +425,7 @@ export function App({ initialPage, initial }: { initialPage?: Page; initial?: Sn
       <aside>
         <div className="brand-wrap">
           <Logo />
-          <span className="release">v0.7.0</span>
+          <span className="release">v0.8.0</span>
           <button
             className="icon mobile"
             aria-label={L('Close', 'Kapat')}
@@ -500,7 +500,7 @@ export function App({ initialPage, initial }: { initialPage?: Page; initial?: Sn
           {session?.mode === 'offline' && (
             <div className="sample-strip">
               <FlaskConical size={17}/>
-              <strong>{L('Offline demo', 'Çevrimdışı demo')} · v0.7.0</strong>
+              <strong>{L('Offline demo', 'Çevrimdışı demo')} · v0.8.0</strong>
               <span>{L('Sample traffic and models. Reload to reset.',
                 'Trafik ve modeller örnektir. Yenileyince sıfırlanır.')}</span>
             </div>

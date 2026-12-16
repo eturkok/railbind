@@ -1,4 +1,24 @@
 {{- $root := . -}}
+{{- $dc := .Values.multiDC -}}
+{{- if $dc.enabled }}
+{{- if or (not (kindIs "slice" $dc.sites)) (lt (len $dc.sites) 2) (ne (len (uniq $dc.sites)) (len $dc.sites)) }}
+{{- fail "multiDC.sites requires at least two distinct sites" }}
+{{- end }}
+{{- range $site := $dc.sites }}
+{{- if or (not (kindIs "string" $site)) (not (regexMatch "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" $site)) }}
+{{- fail "Use a lowercase DNS label for each site" }}
+{{- end }}
+{{- end }}
+{{- if not (and (has $dc.site $dc.sites) (has $dc.migrationSite $dc.sites)) }}
+{{- fail "multiDC.site and multiDC.migrationSite must be in multiDC.sites" }}
+{{- end }}
+{{- if and .Values.migration.enabled (ne $dc.site $dc.migrationSite) }}
+{{- fail "Only the designated migration site may run schema jobs" }}
+{{- end }}
+{{- if or (not (regexMatch "^[1-9][0-9]{0,9}$" (toString $dc.minCatalogRevision))) (gt (int64 $dc.minCatalogRevision) 2147483647) }}
+{{- fail "Set a positive multiDC.minCatalogRevision within the catalog range" }}
+{{- end }}
+{{- end }}
 {{- $tenant := required "tenant is required" .Values.tenant -}}
 {{- $repo := required "image.repository is required" .Values.image.repository -}}
 {{- $digest := required "use image.digest with a sha256 digest" .Values.image.digest -}}
@@ -40,6 +60,9 @@ spec:
       labels:
         app.kubernetes.io/instance: {{ $root.Release.Name }}
         app.kubernetes.io/component: {{ $role }}
+        {{- if $dc.enabled }}
+        railbind.io/site: {{ $dc.site | quote }}
+        {{- end }}
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 135
@@ -59,6 +82,15 @@ spec:
             matchLabels:
               app.kubernetes.io/instance: {{ $root.Release.Name }}
               app.kubernetes.io/component: {{ $role }}
+        {{- if $dc.enabled }}
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ $root.Release.Name }}
+              app.kubernetes.io/component: {{ $role }}
+        {{- end }}
       containers:
         - name: {{ $role }}
           image: {{ printf "%s@%s" $repo $digest | quote }}
@@ -83,6 +115,12 @@ spec:
               value: {{ $role }}
             - name: RB_TENANT
               value: {{ $tenant | quote }}
+            {{- if and $dc.enabled (ne $role "worker") }}
+            - name: RB_SITE_ID
+              value: {{ $dc.site | quote }}
+            - name: RB_MIN_CATALOG_REVISION
+              value: {{ $dc.minCatalogRevision | quote }}
+            {{- end }}
             - name: RB_HOSTS
               value: {{ printf "localhost,127.0.0.1,%s,%s.%s.svc,%s" $name $name $root.Release.Namespace (required "hosts is required" $root.Values.hosts) | quote }}
             {{- if eq $role "admin" }}
@@ -109,7 +147,13 @@ spec:
               scheme: {{ if eq $role "worker" }}HTTPS{{ else }}HTTP{{ end }}
               httpHeaders: [{name: Host, value: localhost}]
             timeoutSeconds: 8
+            {{- if $dc.enabled }}
+            periodSeconds: 5
+            failureThreshold: 1
+            successThreshold: 2
+            {{- else }}
             periodSeconds: 10
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /live

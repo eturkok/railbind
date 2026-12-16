@@ -47,7 +47,7 @@ async def validate_payload(request, origin):
     return bytes(body)
 
 
-def access_record(scope, request_id, status, started, mode):
+def access_record(scope, request_id, status, started, mode, site=None):
     route = scope.get("route")
     # Never log the raw path, query string, payload, errors or identity-bearing headers.
     record = {
@@ -55,6 +55,8 @@ def access_record(scope, request_id, status, started, mode):
         "route": getattr(route, "path", "unmatched"), "status": status,
         "duration_ms": round((perf_counter() - started) * 1000, 2),
     }
+    if site:
+        record["site"] = site.name
     logger.info(json.dumps(record, separators=(",", ":")))
 
 

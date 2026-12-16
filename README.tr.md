@@ -77,6 +77,12 @@ Pilot ayarlarını sağladıktan sonra `.venv/bin/python scripts/pilot.py pilot.
 
 Yerel portları dış ağa açmayın. Yerel yanıtlar sabittir. Üretimde yönetim ve runtime ayrı çalışır. Kurulum başına PostgreSQL ve gerçek uç noktalar gerekir. Gateway’den geçmeyen isteklerin servise ulaşamadığını doğrulayın. [İşletim kılavuzundaki](docs/OPERATIONS.md) pilot kontrollerini tamamlayın.
 
+## Birden fazla veri merkezinde çalışma
+
+0.8.0 kaynak koduyla iki veya daha fazla veri merkezinde aynı anda trafik alabilirsiniz. Her merkezde yerel AI Gateway ve MCP Gateway arkasında ayrı bir RailBind kurulumu çalışır. Aynı kiracıya ait tüm kurulumlar tek yazılabilir PostgreSQL veritabanını paylaşır. Güncel politikayı doğrulayamayan merkez yeni istekleri durdurur. Sağlıklı merkeze yönlendirmeyi trafik yöneticisi yapar.
+
+[Kurulum ve geçiş rehberi](docs/MULTI_DC.md) · [Helm ayarları](deploy/multi-dc) · [Merkezleri karşılaştırma](scripts/check_sites.py)
+
 ## Sürüm paketleri ve lisans
 
 [v0.7.0 sürümünden](https://github.com/eturkok/railbind/releases/tag/v0.7.0) derlenmiş yönetim arayüzünü içeren ZIP paketini, çevrimdışı demoyu, Linux AMD64 imajını ve Helm paketini indirebilirsiniz. Kurulumdan önce [imzayı ve SHA-256 listesini doğrulayın](docs/RELEASING.md). Canlı ortama geçerken imajı doğrulanmış digest ile sabitleyin.

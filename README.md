@@ -143,6 +143,12 @@ The [Helm chart](deploy/railbind) separates management, runtime and the optional
 
 [Deployment guide](docs/OPERATIONS.md) · [Pilot and rollback](docs/PILOT.md) · [Gateway contract in Turkish](docs/GATEWAY.tr.md)
 
+### Multiple data centers
+
+The 0.8.0 source supports active-active RailBind deployments. Run a stack in each cluster behind its local gateways. All sites share a single highly available PostgreSQL writer for the tenant. A site that cannot verify the current policy stops accepting requests. Your traffic manager directs new traffic to healthy sites.
+
+[Multi-DC deployment and failover](docs/MULTI_DC.md) · [Helm overlays](deploy/multi-dc) · [Readiness comparison](scripts/check_sites.py)
+
 ## For developers
 
 | Start here | What you will find |

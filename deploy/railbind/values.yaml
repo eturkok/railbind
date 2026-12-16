@@ -1,3 +1,10 @@
+# Enable per cluster for a common tenant and a single HA PostgreSQL writer.
+multiDC:
+  enabled: false
+  site: ""
+  sites: []
+  migrationSite: ""
+  minCatalogRevision: 1
 tenant: ""
 publicOrigin: ""
 hosts: ""

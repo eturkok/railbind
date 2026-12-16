@@ -33,7 +33,7 @@ jobs:
       - run: make lint
       - run: make quality
       - run: make package
-      - name: Run production-mode PostgreSQL, tenant separation and restore tests
+      - name: Check tenant isolation, restore and two-site PostgreSQL failover over TLS
         run: ./scripts/ci-postgres.sh
       - name: Browser smoke on desktop and mobile
         run: |

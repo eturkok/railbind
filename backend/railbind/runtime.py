@@ -14,10 +14,13 @@ class Runtime:
         self.ttl = positive_env("RB_MAX_STALE_SECONDS", 30, 300)
         self._lock = threading.Lock()
         self._snapshot = None
+        self._digest = None
         self._updated = 0.0
         self._checked = 0.0
 
     def snapshot(self):
+        if self.store.site:
+            return self.fresh()[0]
         with self._lock:
             now = monotonic()
             if self.cache and self._snapshot and now-self._checked < min(2, self.ttl) and now-self._updated < self.ttl:
@@ -29,19 +32,40 @@ class Runtime:
                 if self.cache and self._snapshot and now-self._updated < self.ttl:
                     return self._snapshot
                 raise Fault("CATALOG_UNAVAILABLE", 503) from None
-            try:
-                routes = {}
-                for target in current["targets"]:
-                    validate_mode(target["mode"], target["active"])
-                    plan = compile_binding(current, target["active"])
-                    if target["id"] in routes:
-                        raise ValueError
-                    if self.store.production:
-                        validate_production(plan)
-                    routes[target["id"]] = (target["mode"], plan)
-                self._snapshot = (current["revision"], routes)
-                self._updated = now
-                return self._snapshot
-            except Exception:
-                self._snapshot = None
-                raise Fault("INVALID_PACKAGE", 503) from None
+            return self._compile(current, now)
+
+    def fresh(self):
+        """Check the writer for every site request, even with a compiled plan in memory."""
+        try:
+            current, digest = self.store.read_versioned()
+        except Fault:
+            raise
+        except Exception:
+            raise Fault("CATALOG_UNAVAILABLE", 503) from None
+        # Network waits are outside the lock. A slower request must not evict a newer plan.
+        with self._lock:
+            if self._snapshot and current["revision"] < self._snapshot[0]:
+                raise Fault("CATALOG_BEHIND", 503)
+            if self._snapshot and digest == self._digest:
+                return self._snapshot, digest
+            snapshot = self._compile(current, monotonic())
+            self._digest = digest
+            return snapshot, digest
+
+    def _compile(self, current, now):
+        try:
+            routes = {}
+            for target in current["targets"]:
+                validate_mode(target["mode"], target["active"])
+                plan = compile_binding(current, target["active"])
+                if target["id"] in routes:
+                    raise ValueError
+                if self.store.production:
+                    validate_production(plan)
+                routes[target["id"]] = (target["mode"], plan)
+            self._snapshot = (current["revision"], routes)
+            self._updated = now
+            return self._snapshot
+        except Exception:
+            self._snapshot = None
+            raise Fault("INVALID_PACKAGE", 503) from None

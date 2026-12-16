@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0 — 2026-12-16
+
+Run RailBind in multiple active data centers behind your existing AI, MCP and management gateways.
+
+- Deploy a complete stack per Kubernetes or OpenShift cluster with shared Helm settings and separate site overlays.
+- Use one highly available PostgreSQL writer for a tenant. Every new site request checks the current catalog. A site without a writer, a valid catalog or the required revision returns 503.
+- Compare the revision and SHA-256 across sites, trace decisions to a data center and test PostgreSQL promotion with the disposable CI environment.
+- Existing single-site deployments keep their bounded runtime cache. All PostgreSQL connections now require a writable session. No schema migration is required from 0.7.0.
+
+The infrastructure must provide database replication, fencing, promotion and traffic steering. Rehearse failover and recovery with your own gateways and measure capacity before sending live traffic.
+
 ## 0.7.0 — 2026-12-16
 
 RailBind's first public release brings model and MCP guardrails into one self-hosted console.

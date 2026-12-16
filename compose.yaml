@@ -1,6 +1,6 @@
 name: railbind
 x-app: &app
-  image: railbind:0.7.0
+  image: railbind:0.8.0
   build: .
   read_only: true
   tmpfs:

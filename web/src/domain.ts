@@ -49,6 +49,7 @@ export type Model = {
   label_map?: Record<string, string>
 }
 export type Session = {
+  site?: string
   tenant: string
   production: boolean
   files: boolean
@@ -66,6 +67,7 @@ export type Catalog = {
 }
 export type Step = { stage: Stage | 'model' | 'embedding' | 'tool'; decision: Verdict; ms: number; codes: string[] }
 export type Entry = {
+  site?: string
   trace_id: string
   at: number
   target: string

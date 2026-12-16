@@ -22,6 +22,7 @@ def management_router(store: Store, days: int, mode: str) -> APIRouter:
             "drafts": store.drafts(),
             "session": {
                 "tenant": store.tenant,
+                **({"site": store.site.name} if store.site else {}),
                 "production": store.production,
                 "files": documents.enabled(),
                 "retention": days,

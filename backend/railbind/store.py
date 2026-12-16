@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 from .catalog import publish
 from .contracts import Fault
+from .site import configured_site
 
 SCHEMA = 1
 WORKSPACE = ":shared-v6:"
@@ -18,9 +19,11 @@ class Store:
         self.tenant = tenant
         self.postgres = self.dsn.startswith(("postgresql://", "postgres://"))
         self.marker = ("production:" if production else "development:") + tenant
+        self.site = None
         if initialize:
             self._initialize()
-        else:
+        self.site = configured_site()
+        if not initialize:
             self.check_schema()
 
     def check_schema(self):
@@ -66,19 +69,45 @@ class Store:
             self.run(db, "INSERT INTO rb_schema VALUES (1, ?) ON CONFLICT(id) DO NOTHING", (SCHEMA,))
 
     @contextmanager
-    def connect(self):
+    def _database(self):
         if self.postgres:
             import psycopg
-            db = psycopg.connect(self.dsn, connect_timeout=3, gssencmode="disable",
-                                 options="-c statement_timeout=5000")
+            try:
+                # libpq tries the DSN hosts before a transaction starts. Never replay a write.
+                with psycopg.connect(self.dsn, connect_timeout=3, gssencmode="disable",
+                                     target_session_attrs="read-write",
+                                     options="-c statement_timeout=5000") as db:
+                    yield db
+            except psycopg.OperationalError:
+                raise Fault("DATABASE_UNAVAILABLE", 503) from None
         else:
             db = sqlite3.connect(self.dsn, timeout=5)
-        try:
-            with db:
-                yield db
-        finally:
-            db.close()
+            try:
+                with db:
+                    yield db
+            finally:
+                db.close()
 
+    def _site_catalog(self, db):
+        # The writer may change between connections. Check the installation and the
+        # catalog together, including on the write that records a decision.
+        row = db.execute("SELECT i.owner, s.version, c.rev, c.body FROM installation i "
+                         "CROSS JOIN rb_schema s CROSS JOIN catalog c "
+                         "WHERE i.id=1 AND s.id=1 AND c.id=1").fetchone()
+        if not row or row[:2] != (self.marker, SCHEMA):
+            raise Fault("DATABASE_NOT_READY", 503)
+        revision, raw = row[2:]
+        digest = self.site.observe(revision, raw)
+        return revision, raw, digest
+
+    @contextmanager
+    def connect(self, *, metrics=False):
+        with self._database() as db:
+            if metrics:
+                db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ" if self.postgres else "BEGIN")
+            if self.site:
+                self._site_catalog(db)
+            yield db
 
     def _upgrade_catalog(self, db):
         """Archive v0.5 configuration. Never apply pending actions or republish private drafts."""
@@ -113,8 +142,18 @@ class Store:
         return db.execute(sql.replace("?", "%s") if self.postgres else sql, values)
 
     def read(self):
-        with self.connect() as db:
-            data = json.loads(db.execute("SELECT body FROM catalog WHERE id=1").fetchone()[0])
+        return self.read_versioned()[0]
+
+    def read_versioned(self):
+        with self._database() as db:
+            if self.site:
+                rev, raw, digest = self._site_catalog(db)
+            else:
+                rev, raw = db.execute("SELECT rev, body FROM catalog WHERE id=1").fetchone()
+                digest = None
+        data = json.loads(raw)
+        if self.site and (type(data.get("revision")) is not int or data["revision"] != rev):
+            raise Fault("INVALID_PACKAGE", 503)
         if not self.production:
             # Restore localization markers for workspaces created before v0.2.
             seed = json.loads(SEED)
@@ -124,28 +163,35 @@ class Store:
                 for row in data[group]:
                     if row["name"] == names.get(row["id"].split("@")[0]):
                         row.setdefault("builtin", True)
-        return data
+        return data, digest
 
     def change(self, command):
         draft = None
         if command.kind == "policy" and command.draft_version:
             draft = (WORKSPACE, command.family, command.draft_version)
         updated = publish(self.read(), command, self.production)
+        if self.site:
+            updated["changes"][0]["site"] = self.site.name
         return self._commit(updated, command.revision, draft)
 
     def _commit(self, updated, previous, draft=None):
         updated["changes"] = updated["changes"][:250]
+        raw = json.dumps(updated)
         with self.connect() as db:
             result = self.run(db, "UPDATE catalog SET rev=?, body=? WHERE id=1 AND rev=?",
-                              (updated["revision"], json.dumps(updated), previous))
+                              (updated["revision"], raw, previous))
             if result.rowcount != 1:
                 raise Fault("STALE_REVISION", 409)
             if draft:
                 self.remove_draft(db, draft)
             self.run(db, "INSERT INTO audit VALUES (?, ?)", (updated["revision"], json.dumps(updated["changes"][0])))
+        if self.site:
+            self.site.committed(updated["revision"], raw)
         return updated
 
     def record(self, event):
+        if self.site:
+            event["site"] = self.site.name
         with self.connect() as db:
             self.run(db, "INSERT INTO events VALUES (?, ?, ?)",
                      (event["trace_id"], event["at"], json.dumps(event)))
@@ -187,11 +233,7 @@ class Store:
                        GROUP BY 1 ORDER BY 2 DESC"""
         points = [{"total":0, "allowed":0, "blocked":0, "p95":0, "errors":0, "targets":0,
                    "time": start + i*(end-start)//count} for i in range(count+1)]
-        with self.connect() as db:
-            if self.postgres:
-                db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-            else:
-                db.execute("BEGIN")
+        with self.connect(metrics=True) as db:
             for idx,total,allow,block,p95,targets in self.run(db, query, params).fetchall():
                 points[idx].update(total=total, allowed=allow, blocked=block, errors=total-allow-block,
                                    p95=round(float(p95), 2), targets=targets)

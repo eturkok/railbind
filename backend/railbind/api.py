@@ -55,7 +55,7 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
                 app.state.retention_ok = True
             except Exception:
                 app.state.retention_ok = False
-            await asyncio.sleep(3600)
+            await asyncio.sleep(3600 if app.state.retention_ok else 5)
 
     @asynccontextmanager
     async def lifespan(_):
@@ -68,7 +68,7 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
                 with suppress(asyncio.CancelledError):
                     await task
 
-    app = FastAPI(title="RailBind",version="0.7.0",docs_url=None,redoc_url=None,lifespan=lifespan)
+    app = FastAPI(title="RailBind",version="0.8.0",docs_url=None,redoc_url=None,lifespan=lifespan)
     app.state.store = store
     app.state.retention_ok = True
     app.state.runtime = runtime
@@ -109,11 +109,13 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
             response = await call_next(request)
             status = response.status_code
             response.headers["X-Request-ID"] = trace
+            if store.site:
+                response.headers["X-RailBind-Site"] = store.site.name
             return response
         finally:
             request_id.reset(context)
             if production:
-                access_record(request.scope, trace, status, started, mode)
+                access_record(request.scope, trace, status, started, mode, store.site)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_, exc):
@@ -124,19 +126,24 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
         return failure(exc.code, exc.status, exc.trace)
 
     @app.get("/live")
-    def live():
+    async def live():
         return {"status":"ok"}
 
     @app.get("/health")
     def health():
-        if production:
-            store.check_schema()
-        rev, routes = runtime.snapshot()
+        details = {}
+        if store.site:
+            (rev, routes), digest = runtime.fresh()
+            details = {"site": store.site.name, "catalog_sha256": digest, "version": app.version}
+        else:
+            if production:
+                store.check_schema()
+            rev, routes = runtime.snapshot()
         if not app.state.retention_ok:
             raise Fault("RETENTION_FAILURE",503)
         if mode=="runtime" and production and not routes:
             raise Fault("NO_ACTIVE_ROUTES",503)
-        return {"status":"ok","revision":rev,"mode":mode}
+        return {"status":"ok","revision":rev,"mode":mode, **details}
 
     if mode != "admin":
         app.include_router(runtime_router(runtime, store))

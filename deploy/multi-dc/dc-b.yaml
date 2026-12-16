@@ -1,0 +1,11 @@
+multiDC:
+  site: dc-b
+admin:
+  secret: railbind-admin-dc-b
+runtime:
+  secret: railbind-runtime-dc-b
+egress:
+  endpoints:
+    - {cidr: 198.51.100.20/32, port: 443}
+    - {cidr: 198.51.100.21/32, port: 443}
+    - {cidr: 198.51.100.22/32, port: 443}

@@ -12,7 +12,7 @@ version, _ = verify_version(base, None)
 files = {
     ".github/release-version", ".github/workflows/release.yaml",
     ".editorconfig", ".node-version", ".python-version", "Makefile", "pyproject.toml",
-    "LICENSE", "NOTICE", "CHANGELOG.md", "docs/RELEASING.md",
+    "docs/MULTI_DC.md", "LICENSE", "NOTICE", "CHANGELOG.md", "docs/RELEASING.md",
     "CONTRIBUTING.md", "docs/LOCAL.md", "docs/CONSOLE.md", "docs/PILOT.md",
     ".github/workflows/candidate.yaml", "deploy/postgres/grants.sql", "deploy/pilot/values.example.yaml", "deploy/pilot/checks.example.json", "docs/openapi.json", "docs/DEVELOPMENT.tr.md", "docs/POLICIES.tr.md", "docs/MCP.tr.md", "docs/GATEWAY.tr.md", "docs/ARCHITECTURE.md",
     ".github/workflows/compatibility.yaml", ".github/dependabot.yml", ".github/pull_request_template.md",
@@ -23,7 +23,7 @@ files = {
     "web/package.json", "web/package-lock.json", "web/tsconfig.json", "web/build.mjs",
     "web/dist/index.html", "web/dist/assets/licenses.txt", "web/demo.mjs", "dist/RailBind_Demo.html"
 }
-for pattern in ("docs/assets/*.svg", "backend/railbind/*.py", "backend/tests/*.py", "deploy/railbind/**/*.yaml",
+for pattern in ("docs/assets/*.svg", "deploy/multi-dc/*.yaml", "backend/railbind/*.py", "backend/tests/*.py", "deploy/railbind/**/*.yaml",
                 "web/src/**/*.tsx", "web/src/**/*.ts", "web/src/**/*.css", "web/tests/*.test.mjs",
                 "scripts/*.py", "scripts/*.mjs", "scripts/*.sh", "scripts/*.cjs"):
     files.update(str(p.relative_to(base)) for p in base.glob(pattern))

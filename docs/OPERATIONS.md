@@ -1,4 +1,4 @@
-# Operating RailBind 0.7.0
+# Operating RailBind 0.8.0
 
 ## Gateway boundary
 
@@ -88,7 +88,9 @@ Only the Playground accepts a file. The browser clears the selection on removal 
 
 A file must be UTF-8 TXT or a supported text PDF of up to 5 MiB and 100 pages. Encrypted, image-only, unsupported interactive or malformed PDFs are rejected. The extracted limit is 240,000 characters. Each of up to 128 passages contains at most 400 whitespace-separated terms with 60 terms of overlap. A single passage cannot exceed 16,000 characters. A blocking SOURCE_REQUIRED rule and a verified embedding profile are mandatory. The service checks every passage before embedding. It keeps up to three cosine matches above the configured minimum, then checks that the final text occurs literally in a retrieved passage. Literal matching restricts paraphrases and cannot prove the truth of a passage.
 
-The runtime polls for revisions on demand at intervals of up to two seconds. RB_MAX_STALE_SECONDS bounds reuse of a previously valid snapshot on catalog read errors (default 30, maximum 300). Invalid packages fail closed. RB_CONCURRENCY defaults to 32 per process. The HTTP operation timeout is 120 seconds. Monitor HTTP errors, model latency, readiness, database availability and memory externally. Dashboard latency is measured inside the decision engine, before its final audit insert. The included load report measures the full local ASGI call.
+For [multiple data centers](MULTI_DC.md), configure a distinct site ID per cluster and one HA PostgreSQL writer. Site mode checks the writer on each request and rejects stale or conflicting catalogs.
+
+The single-site runtime polls for revisions on demand at intervals of up to two seconds. RB_MAX_STALE_SECONDS bounds reuse of a previously valid snapshot on catalog read errors (default 30, maximum 300). Invalid packages fail closed. RB_CONCURRENCY defaults to 32 per process. The HTTP operation timeout is 120 seconds. Monitor HTTP errors, model latency, readiness, database availability and memory externally. Dashboard latency is measured inside the decision engine, before its final audit insert. The included load report measures the full local ASGI call.
 
 The admin task purges decision metadata hourly using RB_RETENTION_DAYS (default 30). The latest 250 catalog changes appear in the console. The separate revision audit table, drafts, catalog and backups require their own administrative retention plan. Logs store reason codes and timing, with no prompt, completion, file content or bearer token. The database audit is not an immutable external archive. Export operational evidence to protected storage if required.
 

@@ -52,6 +52,10 @@ def verify_bundle(root: Path, archive: Path) -> None:
         for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "CHANGELOG.md"):
             if bundle.read("railbind/" + name) != (root / name).read_bytes():
                 raise ValueError(f"Stale {name} in release archive")
+        for name in ("docs/MULTI_DC.md", "scripts/check_sites.py", "deploy/multi-dc/common.yaml",
+                     "deploy/multi-dc/dc-a.yaml", "deploy/multi-dc/dc-b.yaml"):
+            if bundle.read("railbind/" + name) != (root / name).read_bytes():
+                raise ValueError(f"Stale multi-DC file {name}")
         demo = bundle.read("railbind/dist/RailBind_Demo.html")
         notices = bundle.read("railbind/web/dist/assets/licenses.txt")
         for marker in (b"Apache License", b"RailBind contributors", b"--- react ---"):

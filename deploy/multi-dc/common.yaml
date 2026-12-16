@@ -1,0 +1,28 @@
+# Merge with exactly one site file and an operator-owned overlay. Example addresses only.
+multiDC:
+  enabled: true
+  sites: [dc-a, dc-b]
+  migrationSite: dc-a
+  minCatalogRevision: 1
+tenant: pilot-a
+publicOrigin: https://console.example.org
+hosts: console.example.org,runtime.example.org
+image:
+  repository: ghcr.io/eturkok/railbind
+  digest: ""
+caSecret: railbind-ca
+admin:
+  replicas: 2
+runtime:
+  replicas: 2
+  gatewaySources:
+    - namespace: gateways
+      podLabels: {app.kubernetes.io/name: ai-gateway}
+    - namespace: gateways
+      podLabels: {app.kubernetes.io/name: mcp-gateway}
+migration:
+  enabled: false
+egress:
+  database:
+    - {cidr: 192.0.2.10/32, port: 5432}
+    - {cidr: 198.51.100.10/32, port: 5432}

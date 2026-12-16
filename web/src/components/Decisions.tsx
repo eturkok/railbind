@@ -161,6 +161,7 @@ export function Trace({
           [L('Time', 'Zaman'), date(e.at) + ' · ' + clock(e.at)],
           ...(e.guardrail ? [['Guardrail', e.guardrail]] : []),
           [L('Versions', 'Sürümler'), e.policy_versions.map((p) => title(c, p)).join(', ')],
+          ...(e.site ? [[L('Data center', 'Veri merkezi'), e.site]] : []),
           ...(e.revision ? [[L('Revision', 'Revizyon'), 'r' + e.revision]] : []),
           ...(e.request_id ? [[L('Request ID', 'İstek kimliği'), e.request_id]] : []),
           ...(e.policy_scope ? [[L('Policy scope', 'Politika kapsamı'), e.policy_scope === 'tool' ?

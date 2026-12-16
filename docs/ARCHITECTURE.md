@@ -16,6 +16,10 @@ The AI Gateway handles model traffic. The MCP Gateway handles tool discovery and
 
 The runtime loads a compiled policy snapshot and keeps it throughout one request. A catalog update only affects future requests. Each policy family contributes at most one version. When two rules overlap at the same stage, block wins over monitor. An input block stops generation. An output block suppresses the answer. A failed mandatory check stops the request.
 
+## Active-active sites
+
+[Multi-DC deployments](MULTI_DC.md) run the gateway and runtime paths independently in each cluster. They share one writable catalog and event store. Each transaction checks the installation marker. A site reloads the catalog before dispatch and rejects a lower revision or different content at an observed revision. Database promotion and traffic steering belong to the infrastructure.
+
 ## Policy lifecycle
 
 A policy version contains a category and built-in checks, a written instruction or both. A named guardrail pins up to 12 policy versions and has no model dependency. A target binds one Guardian to a protected LLM or MCP server. Existing direct policy selections remain valid. Publishing a new policy or guardrail never moves a route’s existing pins. A validated assignment takes effect on the next catalog refresh. Rollback restores its predecessor. [Migration details](OPERATIONS.md) cover pre-0.6 databases.
