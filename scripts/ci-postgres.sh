@@ -24,6 +24,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
 chmod 600 "$dir/db/server.key"
 pg_ctl -D "$dir/db" -l "$dir/pg.log" -o "-p $PGPORT -k $dir -h 127.0.0.1 -c ssl=on" -w start
 createdb railbind
+createdb railbind_dev
 owner_pw="$(openssl rand -hex 32)"
 admin_pw="$(openssl rand -hex 32)"
 runtime_pw="$(openssl rand -hex 32)"
@@ -48,6 +49,7 @@ psql -X -v ON_ERROR_STOP=1 -v admin_role=rb_admin -v runtime_role=rb_runtime \
   -d railbind -f deploy/postgres/grants.sql
 RAILBIND_DISPOSABLE_CI=1 .venv/bin/python backend/tests/test_production.py
 psql -X -v ON_ERROR_STOP=1 -v relay_role=rb_relay -d railbind -f deploy/postgres/relay.sql
+export CI_DEV_DSN="postgresql://ci_owner:$owner_pw@127.0.0.1:$PGPORT/railbind_dev?sslmode=verify-full&sslrootcert=$dir/db/server.crt"
 CI_OWNER_DSN="$RB_DATABASE" RAILBIND_DISPOSABLE_CI=1 .venv/bin/python -m pytest -q -v backend/tests/ci_journal.py backend/tests/ci_delivery_tls.py
 psql -X -v ON_ERROR_STOP=1 -v audit_reader=rb_reader -d railbind -f deploy/postgres/audit-reader.sql
 export RB_AUDIT_DSN="postgresql://rb_reader:$reader_pw$suffix"

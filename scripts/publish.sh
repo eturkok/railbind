@@ -16,7 +16,7 @@ cp "$RUNNER_TEMP/application/dist/$zip" "$out/"
 python3 scripts/release.py --tag "$tag" --archive "$out/$zip" --notes "$notes"
 unzip -p "$out/$zip" railbind/dist/RailBind_Demo.html > "$out/RailBind_Demo.html"
 cp "$RUNNER_TEMP/application/reports/postgres-drill.json" "$out/postgres-drill.json"
-jq -e '(.before.audited == .before.requests) and (.after.audited == .after.requests) and (.before.requests == 200) and (.after.requests == 200)' "$out/postgres-drill.json" >/dev/null
+jq -e '(.before.audited == .before.requests) and (.after.audited == .after.requests) and (.before.journaled == .before.requests) and (.after.journaled == .after.requests) and (.before.requests == 200) and (.after.requests == 200)' "$out/postgres-drill.json" >/dev/null
 cp "$RUNNER_TEMP/sbom/image.cdx.json" LICENSE NOTICE THIRD_PARTY_NOTICES.txt "$out/"
 jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$out/image.cdx.json" >/dev/null
 

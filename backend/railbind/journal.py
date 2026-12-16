@@ -89,9 +89,9 @@ def expire(store, before):
         if store.production and store.postgres:
             return store.run(db, "SELECT public.rb_expire(?)", (before,)).fetchone()[0]
         if not store.production:
-            db.execute("DELETE FROM rb_outbox WHERE created_ms < ?", (before,))
-            db.execute("DELETE FROM rb_inflight WHERE ts < ?", (before,))
-            return db.execute("DELETE FROM events WHERE ts < ?", (before,)).rowcount
+            store.run(db, "DELETE FROM rb_outbox WHERE created_ms < ?", (before,))
+            store.run(db, "DELETE FROM rb_inflight WHERE ts < ?", (before,))
+            return store.run(db, "DELETE FROM events WHERE ts < ?", (before,)).rowcount
         # SQLite production simulation for the contract tests.
         keys = db.execute("""SELECT kind,ref FROM rb_outbox o WHERE ack_ms IS NOT NULL
             AND created_ms < ? AND kind <> 'intent' AND NOT EXISTS (

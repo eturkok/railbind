@@ -54,11 +54,16 @@ def exercise_pool(a, b, writer):
     with ThreadPoolExecutor(max_workers=8) as threads:
         samples = sorted(threads.map(one, range(200)))
     with psycopg.connect(writer) as conn:
-        assert conn.execute("SELECT count(*) FROM events").fetchone()[0] == start_count + len(samples)
+        count = start_count + len(samples)
+        assert conn.execute("SELECT count(*) FROM events").fetchone()[0] == count
+        assert conn.execute("""SELECT count(*) FROM events e JOIN rb_outbox o
+                            ON o.kind='decision' AND o.ref=e.trace
+                            WHERE o.digest=encode(sha256(convert_to(o.payload, 'UTF8')), 'hex')"""
+                            ).fetchone()[0] == count
     pools = [rt.app.state.store.pool.stats() for rt in (a, b)]
     created = [p["connections_num"] - n for p, n in zip(pools, initial, strict=True)]
     assert all(0 < p["pool_size"] <= 8 for p in pools) and max(created) < 50
-    return {"requests": len(samples), "audited": len(samples), "concurrency": 8,
+    return {"requests": len(samples), "audited": len(samples), "journaled": len(samples), "concurrency": 8,
             "p95_ms": round(samples[189], 2), "p99_ms": round(samples[197], 2),
             "connections_created": created}
 

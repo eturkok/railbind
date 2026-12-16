@@ -42,7 +42,8 @@ for name in ("local-load", "local-two-site", "local-quality"):
             raise SystemExit(f"Invalid report {name}")
         if name != "local-quality" and (
                 data.get("version") != version or data.get("backend_sha256") != source_hash()
-                or data.get("requests") != data.get("audited") or data.get("unexpected_responses") != 0):
+                or data.get("requests") != data.get("audited") or data.get("requests") != data.get("journaled")
+                or data.get("unexpected_responses") != 0):
             continue
         files.add(str(path.relative_to(base)))
 

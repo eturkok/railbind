@@ -54,3 +54,16 @@ def test_postgres_delivery_and_grants():
     finally:
         for store in [admin, runtime, *workers]:
             store.close()
+
+
+def test_development_postgres_expiry():
+    if os.getenv("RAILBIND_DISPOSABLE_CI") != "1":
+        pytest.fail("Use the isolated PostgreSQL harness")
+    store = Store(os.environ["CI_DEV_DSN"])
+    try:
+        store.record({"at": 1, "trace_id": "f"*32, "decision": "allow"})
+        assert store.audit_status()["pending"] == 1
+        assert store.expire(10**14) == 1
+        assert store.audit_status()["pending"] == 0 and not store.events()
+    finally:
+        store.close()
