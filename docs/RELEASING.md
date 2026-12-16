@@ -53,9 +53,9 @@ A registry mirror may change the manifest digest. Verify the mirrored image inde
 
 ## Publish a new version
 
-1. Update the API and MCP versions, console, npm lockfile, Compose image, Docker label and both chart versions. Regenerate contracts with `make contracts`. Add the newest dated entry to [CHANGELOG.md](../CHANGELOG.md) and update example commands.
+1. Update the API and MCP versions, console, npm lockfile, Compose image, Docker label and both chart versions. Set [the release version](../.github/release-version) to `vX.Y.Z`. Run `make contracts` to refresh the API schema, rule metadata and [README badge](assets/release.svg). Add the newest dated entry to [CHANGELOG.md](../CHANGELOG.md) and update example commands.
 2. Run `make lint quality package` and `.venv/bin/python scripts/release.py --tag vX.Y.Z --archive dist/RailBind_vX.Y.Z.zip`. Check migration and rollback instructions.
-3. Set [the release version](../.github/release-version) to `vX.Y.Z` in the reviewed change to main. Merging that change starts [Publish RailBind](../.github/workflows/release.yaml). Ordinary pushes run verification only. A matching version tag on a commit in main or a manual dispatch on main also starts publication. Use one trigger per version.
+3. Commit the generated files and version change together. Merging the reviewed change to main starts [Publish RailBind](../.github/workflows/release.yaml). Ordinary pushes run verification only. A matching version tag on a commit in main or a manual dispatch on main also starts publication. Use one trigger per version.
 4. The verification workflow exercises the split stack, checks the chart, runs the application checks and scans the exact image exported for release. The publish job needs GitHub contents and packages write access and OIDC for keyless signing. It checks the image ID, signs the digest, attaches the SBOM and signs the asset checksums. Existing release versions are protected against replacement.
 5. Confirm that the downloaded assets pass verification. On first publication, check the visibility of both GHCR packages independently using an unauthenticated client. If a run stops after a version has been written, inspect the published digests and release state before retrying. Use a new patch version for changed artifacts.
 

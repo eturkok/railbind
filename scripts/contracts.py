@@ -1,10 +1,13 @@
-"""Generate public request schemas and the console's rule metadata from Python."""
+"""Generate the API schema, console rule metadata and README release badge."""
 import argparse
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from tempfile import TemporaryDirectory
+
+from release import SEMVER
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -41,11 +44,34 @@ def render_schema() -> str:
     return json.dumps(schema, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 
 
+def render_release_badge(tag: str) -> str:
+    if not re.fullmatch(f"v{SEMVER}", tag, re.ASCII):
+        raise ValueError("Expected vX.Y.Z in .github/release-version")
+    label_width = 54
+    version_width = 12 + 7 * len(tag)
+    width = label_width + version_width
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="20" role="img" aria-label="Release {tag}">
+  <title>Release {tag}</title>
+  <clipPath id="badge"><rect width="{width}" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#badge)">
+    <rect width="{label_width}" height="20" fill="#555"/>
+    <rect x="{label_width}" width="{version_width}" height="20" fill="#136eb5"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
+    <text x="{label_width / 2:g}" y="14">release</text>
+    <text x="{label_width + version_width / 2:g}" y="14">{tag}</text>
+  </g>
+</svg>
+'''
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    tag = (ROOT / ".github/release-version").read_text(encoding="utf-8").strip()
     outputs = {
+        ROOT / "docs/assets/release.svg": render_release_badge(tag),
         ROOT / "web/src/rules.generated.ts": render_rules(),
         ROOT / "docs/openapi.json": render_schema(),
     }

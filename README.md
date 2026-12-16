@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/eturkok/railbind/actions/workflows/verify.yaml"><img src="https://github.com/eturkok/railbind/actions/workflows/verify.yaml/badge.svg?branch=main" alt="Verify RailBind"></a>
-  <a href="https://github.com/eturkok/railbind/releases/latest"><img src="https://img.shields.io/github/v/release/eturkok/railbind?color=136eb5" alt="Latest release"></a>
+  <a href="https://github.com/eturkok/railbind/releases/latest"><img src="docs/assets/release.svg" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-167d70" alt="Apache 2.0"></a>
   <a href="docs/openapi.json"><img src="https://img.shields.io/badge/API-OpenAPI-167d70?style=flat" alt="OpenAPI"></a>
   <a href="deploy/railbind"><img src="https://img.shields.io/badge/deploy-Helm-3159b6?style=flat" alt="Helm chart"></a>
