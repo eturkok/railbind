@@ -20,6 +20,8 @@ jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$out/image.cdx
 
 cp LICENSE NOTICE THIRD_PARTY_NOTICES.txt deploy/railbind/
 helm package deploy/railbind --destination "$out"
+tar -czf "$out/railbind-$VERSION-multi-dc.tar.gz" LICENSE NOTICE THIRD_PARTY_NOTICES.txt \
+  docs/MULTI_DC.md deploy/multi-dc/{common,dc-a,dc-b}.yaml
 helm lint "$out/$tgz" -f deploy/pilot/values.example.yaml \
   --set-string image.digest="sha256:$(printf '%064d' 0)"
 mv "$RUNNER_TEMP/image/railbind-image.tar.gz" "$out/$archive"
@@ -51,6 +53,16 @@ digest="$(sed -nE 's/^.*digest: (sha256:[0-9a-f]{64}).*/\1/p' "$RUNNER_TEMP/push
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
 ref="$image@$digest"
 echo "$ref" > "$out/image-ref.txt"
+# Check the exact release chart and digest with the overlays that users download.
+mkdir "$RUNNER_TEMP/overlays"
+tar -xzf "$out/railbind-$VERSION-multi-dc.tar.gz" -C "$RUNNER_TEMP/overlays"
+profiles="$RUNNER_TEMP/overlays/deploy/multi-dc"
+for site in dc-a dc-b; do
+  helm template rb "$out/$tgz" -f "$profiles/common.yaml" -f "$profiles/$site.yaml" \
+    --set-string "image.repository=$image,image.digest=$digest" > "$RUNNER_TEMP/$site.yaml"
+  grep -Fq "$ref" "$RUNNER_TEMP/$site.yaml"
+  grep -Fq "railbind.io/site: \"$site\"" "$RUNNER_TEMP/$site.yaml"
+done
 identity=(--certificate-identity "$GITHUB_SERVER_URL/$GITHUB_WORKFLOW_REF"
           --certificate-oidc-issuer https://token.actions.githubusercontent.com)
 cosign sign --yes "$ref"
@@ -84,6 +96,7 @@ cat >> "$notes" <<EOF
 
 - **Image** · \`$ref\`
 - **Helm** · \`helm pull $chart/railbind --version $VERSION\`
+- **Multi-DC** · [Configure active-active sites]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/MULTI_DC.md) with the common and site-specific Helm overlays in the multi-dc archive.
 - **Offline** · Download the ZIP for the API and console or open RailBind_Demo.html for a browser-only demo.
 - [Verify the signed checksums and packages]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/RELEASING.md) · [Deployment guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/OPERATIONS.md)
 EOF

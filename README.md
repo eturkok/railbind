@@ -46,7 +46,7 @@ A support assistant answers a question in chat. A moment later, an MCP tool retr
 
 **Try it in your browser** · Download [RailBind_Demo.html](https://github.com/eturkok/railbind/releases/latest/download/RailBind_Demo.html) and open it locally. The demo uses in-memory examples.
 
-**Run the service** · The [release ZIP](https://github.com/eturkok/railbind/releases/download/v0.7.0/RailBind_v0.7.0.zip) includes the built React console. [Verify the download](docs/RELEASING.md), extract it and run `./run.sh` from the `railbind` folder with Python 3.14.
+**Run the service** · The [release ZIP](https://github.com/eturkok/railbind/releases/download/v0.8.0/RailBind_v0.8.0.zip) includes the built React console. [Verify the download](docs/RELEASING.md), extract it and run `./run.sh` from the `railbind` folder with Python 3.14.
 
 **Develop from source** · Use Python 3.14, Node.js 26, npm and Make on macOS or Linux.
 
@@ -128,8 +128,8 @@ Chat returns complete text responses. Streaming and multimodal requests are outs
 [GitHub Releases](https://github.com/eturkok/railbind/releases) includes both packages for offline transfer, a CycloneDX SBOM and signed checksums. The image targets Linux AMD64.
 
 ```sh
-docker pull ghcr.io/eturkok/railbind:0.7.0
-helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.7.0
+docker pull ghcr.io/eturkok/railbind:0.8.0
+helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.8.0
 ```
 
 The [Helm chart](deploy/railbind) separates management, runtime and the optional document worker. A one-shot migration uses its own database account. Production starts with an empty destination catalog and requires verified PostgreSQL TLS.
@@ -139,13 +139,13 @@ The [Helm chart](deploy/railbind) separates management, runtime and the optional
 3. Register the Guardian and a protected model or MCP server. Publish a guardrail and enable the runtime.
 4. Exercise the actual gateways, test rollback and inspect the release evidence before sending live traffic.
 
-**Release status · 0.7.0 is a deployment candidate.** The example addresses are reserved for documentation. Local and CI results cover different parts of the system. Production acceptance requires evidence from the target environment.
+**Release status · 0.8.0 is a deployment candidate.** The example addresses are reserved for documentation. Local and CI results cover different parts of the system. Production acceptance requires evidence from the target environment.
 
 [Deployment guide](docs/OPERATIONS.md) · [Pilot and rollback](docs/PILOT.md) · [Gateway contract in Turkish](docs/GATEWAY.tr.md)
 
 ### Multiple data centers
 
-The 0.8.0 source supports active-active RailBind deployments. Run a stack in each cluster behind its local gateways. All sites share a single highly available PostgreSQL writer for the tenant. A site that cannot verify the current policy stops accepting requests. Your traffic manager directs new traffic to healthy sites.
+RailBind supports active-active deployments across data centers. Run a stack in each cluster behind its local gateways. All sites share a single highly available PostgreSQL writer for the tenant. A site that cannot verify the current policy stops accepting requests. Your traffic manager directs new traffic to healthy sites.
 
 [Multi-DC deployment and failover](docs/MULTI_DC.md) · [Helm overlays](deploy/multi-dc) · [Readiness comparison](scripts/check_sites.py)
 

@@ -52,7 +52,7 @@ echo "Isolated backup and recovery matched the original catalog and counts"
 
 # Reuse only the disposable cluster above. Local replication uses its private Unix socket.
 touch "$dir/railbind-disposable"
-pg_basebackup -D "$dir/standby" -X stream -R -h "$dir" -p "$PGPORT" -U ci_owner
+pg_basebackup --checkpoint=fast -D "$dir/standby" -X stream -R -h "$dir" -p "$PGPORT" -U ci_owner
 pg_ctl -D "$dir/standby" -l "$dir/standby.log" \
   -o "-p 55439 -k $dir -h 127.0.0.1 -c ssl=on -c hot_standby=on" -w start
 RAILBIND_DISPOSABLE_CI=1 .venv/bin/python backend/tests/ci_failover.py
