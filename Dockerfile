@@ -8,7 +8,7 @@ COPY web/src web/src
 COPY backend/railbind/seed.json backend/railbind/seed.json
 RUN cd web && npm run build
 
-FROM python:3.14-slim AS app
+FROM python:3.15-slim AS app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /opt/railbind
 COPY backend/requirements.lock .
