@@ -68,7 +68,7 @@ Aşağıdaki üç gövdeyi sırasıyla `POST /api/action` ile gönderin. Örnek 
 ```json
 {
   "kind": "target", "revision": 3, "target": "musteri-asistani",
-  "name": "Müşteri asistanı", "mode": "MaaS",
+  "name": "Müşteri asistanı", "mode": "AI Gateway",
   "binding": {
     "guardrail": "support@1", "guardian": "guardian-demo", "guarded": "assistant-demo"
   }

@@ -61,6 +61,17 @@ docker compose -f compose.yaml -f compose.files.yaml up -d --build --wait
 
 Bir embedding bağlantısını doğrulayıp eksik kaynağı engelleyen politikayı seçin. TXT veya metin içeren PDF yüklenebilir. Tarayıcı dosya seçimini 30 dakika sonra temizler. Sunucuda içerik ve vektörler istek süresince bellekte tutulur. Tarama servisi çalışmıyorsa dosya işlenmez.
 
+## Politika sürümünü ortamlara taşıma
+
+0.9 kaynak koduyla birlikte [YAML örneğini](deploy/policies/support.yaml) düzenleyebilir veya Guardrail’ler ekranından JSON indirebilirsiniz. [Aktarım aracı](scripts/policies.py) hedef atamalarını önceden gösterir. Uygulama sırasında sürüm çakışırsa tüm işlem durur. Model bağlantıları ve araca özel atamalar her ortamda korunur.
+
+- **Hedefler → Trafik** üzerinden aday sürümün örnekleme oranını seçin. Aynı Guardian, mevcut aşamaları aday kurallarla da değerlendirir. Model yanıtı ve MCP aracı tekrar çalıştırılmaz.
+- **Genel bakış → Politika etkisi** üzerinden politika sürümü ve hedef bazında eşleşme ile engelleme sayılarını karşılaştırın.
+- **MCP sunucuları** üzerinden şema değişikliklerini inceleyin. Araç erişimleri MCP Gateway üzerinde kalır.
+- Sohbet için isteğe bağlı SSE çıktısı, tüm yanıt denetlenip karar kaydedildikten sonra başlar. Fonksiyon önerilerini gateway yürütür. Tarama servisi ve embedding modeli tanımlanmış belge rotalarında TXT ve metin içeren PDF kullanılabilir.
+
+[Kurulum ve aktarım adımları](docs/ROLLOUT.md) · [Grafana paneli](deploy/monitoring/dashboard.json) · [Prometheus alarm kuralları](deploy/monitoring/alerts.yaml)
+
 ## Pilot ve canlıya geçiş
 
 [Örnek Helm değerleri](deploy/pilot/values.example.yaml) ve [gateway test ayarları](deploy/pilot/checks.example.json) yer tutucular içerir. Gerçek adresler, sertifikalar ve kimlikler kurum ortamından sağlanır. [Pilot rehberinde](docs/PILOT.md) kurulum sırası, veritabanı yetkileri ve geri alma akışı bulunur.

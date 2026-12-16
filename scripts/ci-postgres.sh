@@ -27,10 +27,12 @@ createdb railbind
 owner_pw="$(openssl rand -hex 32)"
 admin_pw="$(openssl rand -hex 32)"
 runtime_pw="$(openssl rand -hex 32)"
+reader_pw="$(openssl rand -hex 32)"
 psql -X -v ON_ERROR_STOP=1 -d railbind <<SQL
 ALTER ROLE ci_owner PASSWORD '$owner_pw';
 CREATE ROLE rb_admin LOGIN PASSWORD '$admin_pw';
 CREATE ROLE rb_runtime LOGIN PASSWORD '$runtime_pw';
+CREATE ROLE rb_reader LOGIN PASSWORD '$reader_pw';
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 SQL
 suffix="@127.0.0.1:$PGPORT/railbind?sslmode=verify-full&sslrootcert=$dir/db/server.crt"
@@ -42,6 +44,21 @@ export PYTHONPATH="$PWD/backend" RB_ENV=production RB_TENANT=pilot
 psql -X -v ON_ERROR_STOP=1 -v admin_role=rb_admin -v runtime_role=rb_runtime \
   -d railbind -f deploy/postgres/grants.sql
 RAILBIND_DISPOSABLE_CI=1 .venv/bin/python backend/tests/test_production.py
+psql -X -v ON_ERROR_STOP=1 -v audit_reader=rb_reader -d railbind -f deploy/postgres/audit-reader.sql
+export RB_AUDIT_DSN="postgresql://rb_reader:$reader_pw$suffix"
+.venv/bin/python - <<'PYTEST'
+from datetime import datetime, timezone
+import os
+import psycopg
+from scripts.archive_audit import rows
+with psycopg.connect(os.environ["RB_AUDIT_DSN"]) as conn:
+    kinds = {kind for kind, _ in rows(conn, "pilot", datetime.now(timezone.utc).date())}
+    assert kinds == {"decision", "catalog"}
+    assert conn.execute("SELECT has_table_privilege('events', 'DELETE')").fetchone() == (False,)
+PYTEST
+.venv/bin/python scripts/archive_audit.py export \
+  "$dir/previous-day" --tenant pilot --day "$(date -u -d yesterday +%F)"
+.venv/bin/python scripts/archive_audit.py verify "$dir/previous-day"
 pg_dump -Fc -d railbind -f "$dir/backup.dump"
 createdb recovery
 pg_restore --single-transaction --exit-on-error -d recovery "$dir/backup.dump"

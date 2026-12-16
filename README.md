@@ -112,16 +112,31 @@ The local Guardian replays exact examples. For free-form interpretation, connect
 
 [Console tour](docs/CONSOLE.md) · [Written policy API examples](docs/POLICIES.tr.md) · [MCP walkthrough](docs/MCP.tr.md)
 
+## From a policy file to live traffic
+
+The 0.9 source tree includes a [portable YAML example](deploy/policies/support.yaml). Review the planned changes before applying them to a different environment. A promotion updates the pinned versions and selected routes in one transaction.
+
+| Step | Where to look | What to verify |
+| --- | --- | --- |
+| Write | **Policies** or [YAML](deploy/policies/support.yaml) | Review the instruction and its allow and block examples |
+| Compare | **Targets → Traffic** | Sample the candidate on the same Guardian without repeating an LLM completion or MCP action |
+| Measure | **Overview → Policy impact** | Inspect matches by version and destination, then review individual disagreements |
+| Promote | [Management CLI](scripts/policies.py) | Keep local endpoints and tool overrides. Reject version conflicts and stale plans |
+| Operate | [Grafana dashboard](deploy/monitoring/dashboard.json) · [Alerts](deploy/monitoring/alerts.yaml) | Track latency, errors, audit commits and catalog revisions across sites |
+
+[Upgrade and rollout guide](docs/ROLLOUT.md) · [Recovery drill](docs/MULTI_DC.md) · [Deployment checks](docs/PILOT.md)
+
 ## Integration contract
 
 | Endpoint | Use it when | Enforcement |
 | --- | --- | --- |
-| `POST /v1/chat/completions` | An AI Gateway sends plain-text chat to a protected model | RailBind stops generation or withholds the answer |
+| `POST /v1/chat/completions` | An AI Gateway sends text or function definitions | RailBind stops generation or withholds the answer |
+| `POST /v1/documents/chat` | A document route receives a TXT or text PDF | An isolated worker scans and extracts the file before retrieval and output checks |
 | `POST /v1/mcp/{target}` | An MCP Gateway forwards discovery and tool calls | RailBind checks calls and results. The gateway filters visibility and grants tool access |
 | `POST /v1/evaluate` | The gateway owns the model call | The gateway submits each stage and enforces the returned decision |
 | `POST /api/action` | A management gateway applies a versioned catalog change | A stale revision returns 409. The running request retains its original snapshot |
 
-Chat returns complete text responses. Streaming and multimodal requests are outside this release. The MCP adapter focuses on tools. Blocking a result cannot undo a tool’s side effects. Check permissions and required approvals before forwarding a call.
+Chat can return JSON or buffered SSE. The first chunk follows the complete output check and audit commit. Function proposals are inspected before returning to the gateway. Images, audio and video are unsupported. The MCP adapter focuses on tools. Blocking a result cannot undo a tool’s side effects. Check permissions and required approvals before forwarding a call.
 
 ## Kubernetes and OpenShift
 
@@ -139,7 +154,7 @@ The [Helm chart](deploy/railbind) separates management, runtime and the optional
 3. Register the Guardian and a protected model or MCP server. Publish a guardrail and enable the runtime.
 4. Exercise the actual gateways, test rollback and inspect the release evidence before sending live traffic.
 
-**Release status · 0.8.0 is a deployment candidate.** The example addresses are reserved for documentation. Local and CI results cover different parts of the system. Production acceptance requires evidence from the target environment.
+**Deployment status** · Check the [release notes](CHANGELOG.md) for features in each version. The example addresses are reserved for documentation. Local and CI results cover different parts of the system. Production acceptance requires evidence from the target environment.
 
 [Deployment guide](docs/OPERATIONS.md) · [Pilot and rollback](docs/PILOT.md) · [Gateway contract in Turkish](docs/GATEWAY.tr.md)
 

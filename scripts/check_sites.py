@@ -52,10 +52,14 @@ async def probe(specs, minimum):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--helm", action="store_true", help="Emit a Helm pin for a verified checkpoint")
     parser.add_argument("--min-revision", type=int, required=True)
     parser.add_argument("sites", nargs="+", metavar="SITE=HTTPS_ORIGIN")
     args = parser.parse_args()
     try:
-        print(json.dumps(asyncio.run(probe(args.sites, args.min_revision)), indent=2))
+        result = asyncio.run(probe(args.sites, args.min_revision))
+        if args.helm:
+            result = {"multiDC": {"minCatalogRevision": result["revision"], "minCatalogSha256": result["catalog_sha256"]}}
+        print(json.dumps(result, indent=2))
     except (httpx.HTTPError, ValueError, OSError, RecursionError):
         raise SystemExit("Site check failed. Verify TLS, readiness, site identity, version and catalog.") from None

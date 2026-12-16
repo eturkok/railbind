@@ -49,8 +49,8 @@ curl -sS http://127.0.0.1:8080/v1/chat/completions \
 For the local split runtime change the port to 8081. In a deployment, use the corresponding gateway base URL. The gateway authenticates the caller, checks the selected target and forwards the request without caller credentials.
 
 - **Decision API** returns HTTP 200 with decision, reason_codes, policy_versions and trace_id. The gateway submits each required stage and must enforce the result. Stop processing on errors or missing decisions.
-- **Chat proxy** selects the target by model ID. It accepts at most 32 plain-text messages, with a final user message, plus temperature and max_tokens. It supports a single complete response. Streaming, tools, images and arbitrary upstream parameters are excluded. An input block prevents generation. An output block withholds the completion. HTTP 403 indicates a content block (POLICY_BLOCKED) or an origin mismatch (ORIGIN_DENIED), 422 a rejected request, 429 capacity exhaustion and 503 an unavailable required dependency.
-- **Documents** are limited to Playground tests. The public proxy does not accept attachments or external evidence. A target requiring evidence blocks when no source is present.
+- **Chat proxy** selects the target by model ID. It accepts at most 32 messages, optional function definitions, temperature and max_tokens. Read the [function and buffered SSE contracts](ROLLOUT.md) before integrating. An input block prevents generation. An output block withholds the completion. HTTP 403 indicates a content block (POLICY_BLOCKED) or an origin mismatch (ORIGIN_DENIED), 422 a rejected request, 429 capacity exhaustion and 503 an unavailable required dependency.
+- **Documents** use Playground or explicitly configured `/v1/documents/chat` routes. The standard chat endpoint does not accept file attachments. A target requiring evidence blocks when no source is present.
 
 ## Build and verify
 

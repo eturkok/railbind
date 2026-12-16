@@ -2,6 +2,9 @@ services:
   admin:
     environment:
       RB_WORKER_URL: http://worker:8080
+  runtime:
+    environment:
+      RB_WORKER_URL: http://worker:8080
   worker:
     image: railbind:0.9.0
     build: .

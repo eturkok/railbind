@@ -9,6 +9,7 @@ Tüm kimlik doğrulama, yetkilendirme, kota, kullanıcı veya servis bazlı eri�
 | Trafik | Gateway’in yönlendirdiği adres | Gateway’in iletmeden önce kontrol ettiği kapsam | RailBind’in yaptığı işlem |
 | --- | --- | --- | --- |
 | LLM | runtime üzerinde `POST /v1/chat/completions` | İstek gövdesindeki gerçek `model` rota kimliği | Atanmış politikalarla girdiyi inceler, gerekirse üretimi durdurur ve yanıtı dönmeden önce denetler |
+| Belge | runtime üzerinde `POST /v1/documents/chat` | Rota ve dosya kullanım izni, boyut ve kota | Taranan TXT veya PDF metnini atanan embedding modeliyle sorgular |
 | MCP | runtime üzerinde `POST /v1/mcp/{target}` | Rota, JSON-RPC metodu ve `tools/call` için `params.name` ile gerekli argüman kuralları | Rota veya araca atanmış guardrail’i girdi ve sonuçta uygular |
 | Yalnız karar | runtime üzerinde `POST /v1/evaluate` | `target` ve `stage` | Tek aşamanın içerik kararını döndürür. Çağrıyı yapan gateway sonucu uygular |
 | Yönetim | admin üzerinde `/`, `/assets/*`, `/api/*`, `/openapi.json` | Konsol, okuma, taslak, test ve değişiklik kapsamları | Kataloğu görüntüler, atamayı doğrular ve sürümü kaydeder |

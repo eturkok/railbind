@@ -1,5 +1,7 @@
 # Operating RailBind 0.9.0
 
+[Upgrade, monitor and operate 0.9](ROLLOUT.md)
+
 ## Gateway boundary
 
 Place RailBind on a private network between existing gateways and model or MCP services. There is no application login, access check, role, API key, approval workflow or token forwarding. Anyone who can reach the management listener can read or modify the workspace. Anyone who can reach the runtime can address its configured routes. Gateways own all authentication, authorization, quota management, approvals and identity audit. Restrict ingress before admitting any users.
@@ -72,7 +74,7 @@ runtime:
   enabled: false
   gatewaySources:
     - namespace: gateways
-      podLabels: {app.kubernetes.io/name: maas-gateway}
+      podLabels: {app.kubernetes.io/name: ai-gateway}
     - namespace: gateways
       podLabels: {app.kubernetes.io/name: mcp-gateway}
 ```
@@ -84,7 +86,7 @@ runtime:
 
 ## Files, retention and failure handling
 
-Only the Playground accepts a file. The browser clears the selection on removal or after 30 minutes. Admin sends the file to the worker for scanning and isolated extraction. The server keeps text and vectors in request memory. Do not enable body capture on any intermediary. Configure equivalent handling with each model provider.
+The Playground and explicitly configured runtime document routes accept files. The browser clears the selection on removal or after 30 minutes. The receiving service sends the file to the worker for scanning and isolated extraction. The server keeps text and vectors in request memory. Do not enable body capture on any intermediary. Configure equivalent handling with each model provider.
 
 A file must be UTF-8 TXT or a supported text PDF of up to 5 MiB and 100 pages. Encrypted, image-only, unsupported interactive or malformed PDFs are rejected. The extracted limit is 240,000 characters. Each of up to 128 passages contains at most 400 whitespace-separated terms with 60 terms of overlap. A single passage cannot exceed 16,000 characters. A blocking SOURCE_REQUIRED rule and a verified embedding profile are mandatory. The service checks every passage before embedding. It keeps up to three cosine matches above the configured minimum, then checks that the final text occurs literally in a retrieved passage. Literal matching restricts paraphrases and cannot prove the truth of a passage.
 

@@ -6,15 +6,16 @@ import re
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from release import verify_bundle, verify_version
+from load import source_hash
 
 base = Path(__file__).resolve().parents[1]
 version, _ = verify_version(base, None)
 files = {
     ".github/release-version", ".github/workflows/release.yaml",
     ".editorconfig", ".node-version", ".python-version", "Makefile", "pyproject.toml",
-    "docs/MULTI_DC.md", "LICENSE", "NOTICE", "CHANGELOG.md", "docs/RELEASING.md",
+    "docs/ROLLOUT.md", "docs/MULTI_DC.md", "LICENSE", "NOTICE", "CHANGELOG.md", "docs/RELEASING.md",
     "CONTRIBUTING.md", "docs/LOCAL.md", "docs/CONSOLE.md", "docs/PILOT.md",
-    ".github/workflows/candidate.yaml", "deploy/postgres/grants.sql", "deploy/pilot/values.example.yaml", "deploy/pilot/checks.example.json", "docs/openapi.json", "docs/DEVELOPMENT.tr.md", "docs/POLICIES.tr.md", "docs/MCP.tr.md", "docs/GATEWAY.tr.md", "docs/ARCHITECTURE.md",
+    ".github/workflows/candidate.yaml", "deploy/postgres/grants.sql", "deploy/postgres/audit-reader.sql", "deploy/pilot/values.example.yaml", "deploy/pilot/checks.example.json", "docs/openapi.json", "docs/DEVELOPMENT.tr.md", "docs/POLICIES.tr.md", "docs/MCP.tr.md", "docs/GATEWAY.tr.md", "docs/ARCHITECTURE.md",
     ".github/workflows/compatibility.yaml", ".github/dependabot.yml", ".github/pull_request_template.md",
     ".gitignore", ".dockerignore", ".github/workflows/verify.yaml", "Dockerfile",
     "compose.yaml", "compose.files.yaml", "run.sh", "RailBind.command", "README.md",
@@ -33,13 +34,15 @@ bundles = re.findall(r'/assets/((?:client|preferences|style)-[A-Z0-9]+\.(?:css|j
 if len(set(bundles)) != 3:
     raise SystemExit("Build the web console before packaging")
 files.update("web/dist/assets/" + name for name in bundles)
-for name in ("local-load", "local-quality"):
+for name in ("local-load", "local-two-site", "local-quality"):
     path = base / "reports" / (name + ".json")
     if path.exists():
         data = json.loads(path.read_text())
         if not data or not isinstance(data, dict):
             raise SystemExit(f"Invalid report {name}")
-        if name == "local-load" and data.get("version") != json.loads((base / "web/package.json").read_text())["version"]:
+        if name != "local-quality" and (
+                data.get("version") != version or data.get("backend_sha256") != source_hash()
+                or data.get("requests") != data.get("audited") or data.get("unexpected_responses") != 0):
             continue
         files.add(str(path.relative_to(base)))
 

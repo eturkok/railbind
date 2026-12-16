@@ -41,6 +41,8 @@ def exercise_pool(a, b, writer):
     with psycopg.connect(writer) as conn:
         start_count = conn.execute("SELECT count(*) FROM events").fetchone()[0]
 
+    initial = [rt.app.state.store.pool.stats().get("connections_num", 0) for rt in (a, b)]
+
     def one(i):
         site = (a, b)[i % 2]
         t0 = time.perf_counter()
@@ -54,10 +56,11 @@ def exercise_pool(a, b, writer):
     with psycopg.connect(writer) as conn:
         assert conn.execute("SELECT count(*) FROM events").fetchone()[0] == start_count + len(samples)
     pools = [rt.app.state.store.pool.stats() for rt in (a, b)]
-    assert all(0 < p["pool_size"] <= 8 and p["connections_num"] < 50 for p in pools)
+    created = [p["connections_num"] - n for p, n in zip(pools, initial, strict=True)]
+    assert all(0 < p["pool_size"] <= 8 for p in pools) and max(created) < 50
     return {"requests": len(samples), "audited": len(samples), "concurrency": 8,
             "p95_ms": round(samples[189], 2), "p99_ms": round(samples[197], 2),
-            "connections": [p["connections_num"] for p in pools]}
+            "connections_created": created}
 
 
 def return_to_first_host(temp, source, destination, runtimes, checkpoint):

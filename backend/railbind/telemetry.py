@@ -16,13 +16,17 @@ def span(name):
     return tracer.start_as_current_span(name, record_exception=False, set_status_on_exception=False)
 
 
-def audit(kind, record):
+def audit_fields(kind, record):
     keys = ("at", "site", "request_id", "trace_id", "revision", "target", "guardrail",
             "policy_versions", "decision", "origin", "model_called", "tool_called", "kind", "ref",
             "policy_hits", "blocking_policies", "reason_codes", "error", "shadow_decision", "shadow_guardrail", "ms", "sha256", "assignments", "new_policies")
     fields = {key: record[key] for key in keys if key in record}
+    return {"event": kind, **fields}
+
+
+def audit(kind, record):
     # Uvicorn's configured application logger goes to the cluster log collector.
-    logging.getLogger("uvicorn.error").info(json.dumps({"event": kind, **fields}, separators=(",", ":")))
+    logging.getLogger("uvicorn.error").info(json.dumps(audit_fields(kind, record), separators=(",", ":")))
 
 
 class Telemetry:

@@ -18,7 +18,7 @@ The runtime loads a compiled policy snapshot and keeps it throughout one request
 
 ## Active-active sites
 
-[Multi-DC deployments](MULTI_DC.md) run the gateway and runtime paths independently in each cluster. They share one writable catalog and event store. Each transaction checks the installation marker. A site reloads the catalog before dispatch and rejects a lower revision or different content at an observed revision. Database promotion and traffic steering belong to the infrastructure.
+[Multi-DC deployments](MULTI_DC.md) run the gateway and runtime paths independently in each cluster. They share one writable catalog and event store. Each transaction checks the installation marker. A site compares the current writer digest before dispatch, downloads changed catalogs and rejects a lower revision or different content at an observed revision. Database promotion and traffic steering belong to the infrastructure.
 
 ## Policy lifecycle
 
