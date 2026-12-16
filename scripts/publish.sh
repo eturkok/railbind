@@ -23,7 +23,7 @@ jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$out/image.cdx
 cp LICENSE NOTICE THIRD_PARTY_NOTICES.txt deploy/railbind/
 helm package deploy/railbind --destination "$out"
 tar -czf "$out/railbind-$VERSION-multi-dc.tar.gz" LICENSE NOTICE THIRD_PARTY_NOTICES.txt \
-  docs/MULTI_DC.md docs/ROLLOUT.md docs/AUDIT.md deploy/postgres/{grants,relay,audit-reader}.sql deploy/multi-dc/{common,dc-a,dc-b}.yaml \
+  docs/MULTI_DC.md docs/ROLLOUT.md docs/AUDIT.md docs/AUDIT.tr.md deploy/postgres/{grants,relay,audit-reader}.sql deploy/multi-dc/{common,dc-a,dc-b}.yaml \
   deploy/monitoring/{dashboard.json,alerts.yaml} deploy/policies/support.yaml
 helm lint "$out/$tgz" -f deploy/pilot/values.example.yaml \
   --set-string image.digest="sha256:$(printf '%064d' 0)"

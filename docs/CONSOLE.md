@@ -8,7 +8,7 @@ Start a new development workspace with [Quick start](../README.md#quick-start). 
 4. **Targets**. Bind Support to the employee chat route. Preview and apply. The existing route keeps its previous assignment in history.
 5. **MCP servers**. Inspect the two discovered sample tools. In Guardrails, bind the same version to Operations tools. Leave both tool selectors at their route default. You can replace one tool’s guardrail later.
 6. **Playground**. Select Operations tools. Supply a single JSON argument whose string value matches a saved example. Use a sample result. Confirm the tool was never invoked in this simulation.
-7. **Decision logs**. Open an event to see policy versions, stage timing and the request ID. Service requests can be correlated to gateway logs. Use Targets to roll the assignment back and Release history to inspect revisions.
+7. **Decision logs**. Open an event to see policy versions, stage timing and the request ID. Use **Find in journal** to look up an exact gateway UUID or trace ID across retained records. The connected console also shows unresolved tool outcomes. In production, inspect delivery attempts and receipt times in the [audit panel](AUDIT.md). Use Targets to roll the assignment back and Release history to inspect revisions.
 
 The [verification workflow](https://github.com/eturkok/railbind/actions/workflows/verify.yaml) captures chat and MCP rehearsal screens at 320, 390 and 1440 pixels. Open a successful run and download the railbind-application artifact for the screenshots. It uses a disposable workspace with synthetic content.
 

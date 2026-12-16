@@ -9,7 +9,7 @@
 
 Kimlik doğrulama, yetkilendirme, kota, kullanıcı ve araç izinleri ile gerekli onaylar gateway’lerde yürütülür. Yönetim ekranı da kendi gateway’i arkasında çalışır. RailBind kullanıcı hesabı veya erişim anahtarı yönetmez. Yalnızca içerik ve guardrail kararlarını uygular.
 
-**0.10 ile denetim kayıtları** · Karar kayıtlarında gateway istek kimliği veya iz kimliğiyle arama yapabilirsiniz. Canlı MCP çağrısından önce kayıt açılır. Sonucu eksik kalan çağrılar ve dış sistemin henüz teslim almadığı kayıtlar ayrıca görünür. Şema 2 geçişini ve mTLS ile teslim ayarlarını [işletim rehberinden](docs/AUDIT.md) kontrol edin. Üretimde teslim onayı gelmeyen kayıtlar saklama süresi dolsa da silinmez.
+**0.10 ile denetim kayıtları** · Karar kayıtlarında gateway istek kimliği veya iz kimliğiyle arama yapabilirsiniz. Canlı MCP çağrısından önce kayıt açılır. Sonucu eksik kalan çağrılar ve dış sistemin henüz teslim almadığı kayıtlar ayrıca görünür. Şema 2 geçişini ve mTLS ile teslim ayarlarını [Türkçe denetim rehberinden](docs/AUDIT.tr.md) kontrol edin. Üretimde teslim onayı gelmeyen kayıtlar saklama süresi dolsa da silinmez.
 
 **0.5’ten geçmeden önce** yönetim, model, MCP ve araç erişimlerini gateway’lere taşıyın. Doğrudan erişimi ağ düzeyinde kapatın. [Geçiş adımlarını](docs/GATEWAY.tr.md) tamamlamadan eski veritabanı üzerinde yeni uygulamayı başlatmayın.
 
@@ -98,11 +98,11 @@ RailBind ile iki veya daha fazla veri merkezinde aynı anda trafik alabilirsiniz
 
 ## Sürüm paketleri ve lisans
 
-[v0.9.0 sürümünden](https://github.com/eturkok/railbind/releases/tag/v0.9.0) derlenmiş yönetim arayüzünü içeren ZIP paketini, çevrimdışı demoyu, Linux AMD64 imajını ve Helm paketini indirebilirsiniz. Kurulumdan önce [imzayı ve SHA-256 listesini doğrulayın](docs/RELEASING.md). Canlı ortama geçerken imajı doğrulanmış digest ile sabitleyin.
+[v0.10.0 sürümünden](https://github.com/eturkok/railbind/releases/tag/v0.10.0) derlenmiş yönetim arayüzünü içeren ZIP paketini, çevrimdışı demoyu, Linux AMD64 imajını ve Helm paketini indirebilirsiniz. Kurulumdan önce [imzayı ve SHA-256 listesini doğrulayın](docs/RELEASING.md). Canlı ortama geçerken imajı doğrulanmış digest ile sabitleyin.
 
 ```sh
-docker pull ghcr.io/eturkok/railbind:0.9.0
-helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.9.0
+docker pull ghcr.io/eturkok/railbind:0.10.0
+helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.10.0
 ```
 
 RailBind [Apache Lisansı 2.0](LICENSE) ile yayımlanır. [Proje bildirimi](NOTICE) · [Üçüncü taraf lisansları](THIRD_PARTY_NOTICES.txt) · [Sürüm geçmişi](CHANGELOG.md)

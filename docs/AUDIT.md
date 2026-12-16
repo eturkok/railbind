@@ -1,5 +1,7 @@
 # Audit delivery and incident response
 
+[Türkçe kullanım rehberi](AUDIT.tr.md)
+
 An operator investigating a failed MCP call needs to know whether a tool could already have run. Start with the gateway's request ID. In **Decision logs**, paste the UUID into **Find in journal**. This searches retained journal metadata across the installation, including other sites, outside the 2,000 recent decisions shown in the table.
 
 | Evidence | Interpretation | Action |

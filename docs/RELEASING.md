@@ -7,21 +7,21 @@
 | Goal | Asset | How to start |
 | --- | --- | --- |
 | Explore the console | `RailBind_Demo.html` | Open in a browser. All data is in memory. No API or model is called. |
-| Run the API and built console | `RailBind_v0.9.0.zip` | Extract the ZIP, enter `railbind/` and run `./run.sh` with Python 3.14. First start downloads locked dependencies. |
-| Import the image without registry access | `railbind-0.9.0-linux-amd64.tar.gz` | Use `docker load` after verification. The archive loads as `railbind:checked`. Retag the image for your registry. |
-| Deploy to Kubernetes or OpenShift | `railbind-0.9.0.tgz` | Use the Helm chart with your own values and a verified image digest. |
+| Run the API and built console | `RailBind_v0.10.0.zip` | Extract the ZIP, enter `railbind/` and run `./run.sh` with Python 3.14. First start downloads locked dependencies. |
+| Import the image without registry access | `railbind-0.10.0-linux-amd64.tar.gz` | Use `docker load` after verification. The archive loads as `railbind:checked`. Retag the image for your registry. |
+| Deploy to Kubernetes or OpenShift | `railbind-0.10.0.tgz` | Use the Helm chart with your own values and a verified image digest. |
 
-For two or more data centers, use the [deployment guide](MULTI_DC.md). The signed checksum list also covers `railbind-0.9.0-multi-dc.tar.gz`, which contains the Helm overlays, monitoring files, sample policy and runbooks. Extract it alongside the application source tree in a clean directory.
+For two or more data centers, use the [deployment guide](MULTI_DC.md). The signed checksum list also covers `railbind-0.10.0-multi-dc.tar.gz`, which contains the Helm overlays, monitoring files, sample policy, database grants and [audit runbook](AUDIT.md). Extract it alongside the application source tree in a clean directory.
 
 The GitHub-generated source snapshots omit compiled assets. The named RailBind ZIP includes the compiled console and standalone demo. Each release includes the Apache license, project notice and third-party browser notices.
 
 ## Verify a download
 
-Use GitHub CLI, Cosign 3 and GNU Coreutils. Download into a new directory. Check the signing identity against the release workflow and ref. A release triggered by a version tag uses `refs/tags/v0.9.0` in the identity.
+Use GitHub CLI, Cosign 3 and GNU Coreutils. Download into a new directory. Check the signing identity against the release workflow and ref. A release triggered by a version tag uses `refs/tags/v0.10.0` in the identity.
 
 ```sh
-mkdir railbind-0.9.0 && cd railbind-0.9.0
-gh release download v0.9.0 --repo eturkok/railbind
+mkdir railbind-0.10.0 && cd railbind-0.10.0
+gh release download v0.10.0 --repo eturkok/railbind
 issuer=https://token.actions.githubusercontent.com
 identity=https://github.com/eturkok/railbind/.github/workflows/release.yaml@refs/heads/main
 cosign verify-blob --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" \
@@ -40,16 +40,16 @@ cosign verify-attestation --type cyclonedx --certificate-identity "$identity" \
   --certificate-oidc-issuer "$issuer" "$ref"
 docker pull "$ref"
 mkdir -p registry
-helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.9.0 -d registry
-cmp railbind-0.9.0.tgz registry/railbind-0.9.0.tgz
+helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.10.0 -d registry
+cmp railbind-0.10.0.tgz registry/railbind-0.10.0.tgz
 cosign verify-blob --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" \
-  --bundle railbind-0.9.0.tgz.sigstore.json registry/railbind-0.9.0.tgz
+  --bundle railbind-0.10.0.tgz.sigstore.json registry/railbind-0.10.0.tgz
 ```
 
-The detached Sigstore bundle authenticates the exact chart bytes from GitHub and OCI. The versioned image is `ghcr.io/eturkok/railbind:0.9.0` for Linux AMD64. Use the immutable digest from the verified reference for deployments. To preview the manifests, replace the example values with your reviewed site configuration.
+The detached Sigstore bundle authenticates the exact chart bytes from GitHub and OCI. The versioned image is `ghcr.io/eturkok/railbind:0.10.0` for Linux AMD64. Use the immutable digest from the verified reference for deployments. To preview the manifests, replace the example values with your reviewed site configuration.
 
 ```sh
-helm template railbind ./railbind-0.9.0.tgz -f site-values.yaml \
+helm template railbind ./railbind-0.10.0.tgz -f site-values.yaml \
   --set-string "image.repository=${ref%@*},image.digest=${ref#*@}"
 ```
 

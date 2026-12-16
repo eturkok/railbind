@@ -13,7 +13,7 @@ version, _ = verify_version(base, None)
 files = {
     ".github/release-version", ".github/workflows/release.yaml",
     ".editorconfig", ".node-version", ".python-version", "Makefile", "pyproject.toml",
-    "deploy/postgres/relay.sql", "docs/AUDIT.md", "docs/BENCHMARKS.md", "docs/ROLLOUT.md", "docs/MULTI_DC.md", "LICENSE", "NOTICE", "CHANGELOG.md", "docs/RELEASING.md",
+    "deploy/postgres/relay.sql", "docs/AUDIT.md", "docs/AUDIT.tr.md", "docs/BENCHMARKS.md", "docs/ROLLOUT.md", "docs/MULTI_DC.md", "LICENSE", "NOTICE", "CHANGELOG.md", "docs/RELEASING.md",
     "CONTRIBUTING.md", "docs/LOCAL.md", "docs/CONSOLE.md", "docs/PILOT.md",
     ".github/workflows/candidate.yaml", "deploy/postgres/grants.sql", "deploy/postgres/audit-reader.sql", "deploy/pilot/values.example.yaml", "deploy/pilot/checks.example.json", "docs/openapi.json", "docs/DEVELOPMENT.tr.md", "docs/POLICIES.tr.md", "docs/MCP.tr.md", "docs/GATEWAY.tr.md", "docs/ARCHITECTURE.md",
     ".github/workflows/compatibility.yaml", ".github/dependabot.yml", ".github/pull_request_template.md",

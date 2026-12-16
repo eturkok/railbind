@@ -1,4 +1,4 @@
-# 0.9 validation evidence
+# 0.10 validation evidence
 
 ## Local two-site workload
 
@@ -6,16 +6,20 @@ Run `make load-sites` after `make setup`. The command records the source fingerp
 
 | Measurement | Observed |
 | --- | ---: |
-| Requests / audited decisions | 18,000 / 18,000 |
+| Requests / committed decisions / digest-verified journal entries | 18,000 / 18,000 / 18,000 |
 | Unexpected responses | 0 |
 | Scheduled requests per second | 100 |
-| Elapsed seconds | 179.99 |
-| p50 / p95 / p99 | 2.850 / 3.623 / 4.076 ms |
-| Scheduling lag p95 | 0.946 ms |
+| Elapsed seconds | 180.0 |
+| p50 / p95 / p99 | 3.325 / 4.164 / 4.626 ms |
+| Scheduling lag p95 | 1.652 ms |
 
 The run used Python 3.14.7 and two ASGI runtime instances in one process with a shared SQLite database and local fixtures. Each batch of four includes two allowed requests, an input block and an output block. Both sites must return their own site header. The numbers exclude network, external model, TLS, gateway and PostgreSQL costs.
 
-Backend SHA-256 for this measurement is `26a855d77e168bd0dd4e3d2ecd527763f94dec9a3375908a05abde6c59b63f4e`.
+Backend SHA-256 for this measurement is `ed9f8ea6f4bb8234143c678d7ef89c06ea0bdd18886b7a145e32461c78b90ece`.
+
+## Audit delivery
+
+The local workload joins every trace to its durable journal entry and recomputes SHA-256. It excludes external delivery time. The [collector exercise](../backend/tests/ci_delivery_tls.py) uses separate server and client certificates and deliberately loses a response after receiving an event. The [PostgreSQL exercise](../backend/tests/ci_journal.py) tests workload privileges, concurrent leases and receipt-gated cleanup. Both exercises use disposable infrastructure.
 
 ## PostgreSQL and recovery
 
