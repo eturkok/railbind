@@ -59,6 +59,7 @@ async function main() {
       await expectFit()
       await button('Run examples (5)').click()
       await page.getByRole('heading', { name: 'Example results', exact: true }).waitFor()
+      await page.locator('button.scenario-row').nth(4).waitFor()
       assert.equal(await page.locator('button.scenario-row').count(), 5)
       await page.locator('button.scenario-row').nth(1).click()
       await page.getByText('The request stopped before the model was called.', { exact: true }).waitFor()

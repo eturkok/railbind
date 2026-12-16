@@ -8,11 +8,22 @@ COPY web/src web/src
 COPY backend/railbind/seed.json backend/railbind/seed.json
 RUN cd web && npm run build
 
-FROM python:3.14-slim AS app
+# Keep the runtime small. No compiler, installer or build credentials are required at run time.
+FROM python:3.14-alpine AS python-base
+RUN apk upgrade --no-cache
+
+FROM python-base AS packages
+COPY backend/requirements.lock .
+RUN python -m pip install --only-binary=:all: --no-cache-dir --prefix=/runtime -r requirements.lock
+
+FROM python-base AS app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /opt/railbind
-COPY backend/requirements.lock .
-RUN python -m pip install --no-cache-dir -r requirements.lock && python -m pip check
+COPY --from=packages /runtime/ /usr/local/
+RUN python -m pip check \
+    && python -c "import fastapi, psycopg, sqlite3, uvicorn, pypdf" \
+    && python -m pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.14/ensurepip
 COPY backend/railbind ./backend/railbind
 COPY --from=console /app/web/dist ./web/dist
 USER 10001

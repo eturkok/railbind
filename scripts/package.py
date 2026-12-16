@@ -9,7 +9,7 @@ base = Path(__file__).resolve().parents[1]
 files = {
     ".editorconfig", ".node-version", ".python-version", "Makefile", "pyproject.toml",
     "CONTRIBUTING.md", "docs/LOCAL.md", "docs/CONSOLE.md", "docs/PILOT.md",
-    ".github/workflows/candidate.yaml", "deploy/postgres/grants.sql", "deploy/pilot/values.example.yaml", "docs/openapi.json", "docs/DEVELOPMENT.tr.md", "docs/POLICIES.tr.md", "docs/MCP.tr.md", "docs/GATEWAY.tr.md", "docs/ARCHITECTURE.md",
+    ".github/workflows/candidate.yaml", "deploy/postgres/grants.sql", "deploy/pilot/values.example.yaml", "deploy/pilot/checks.example.json", "docs/openapi.json", "docs/DEVELOPMENT.tr.md", "docs/POLICIES.tr.md", "docs/MCP.tr.md", "docs/GATEWAY.tr.md", "docs/ARCHITECTURE.md",
     ".github/workflows/compatibility.yaml", ".github/dependabot.yml", ".github/pull_request_template.md",
     ".gitignore", ".dockerignore", ".github/workflows/verify.yaml", "Dockerfile",
     "compose.yaml", "compose.files.yaml", "run.sh", "RailBind.command", "README.md",

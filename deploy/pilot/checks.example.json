@@ -1,0 +1,11 @@
+{
+  "admin": "https://console.example.org",
+  "maas": "https://maas.example.org",
+  "mcp": "https://mcp.example.org",
+  "tenant": "pilot-a",
+  "chat_target": "staff-chat",
+  "mcp_target": "operations-tools",
+  "guardrail": "support@1",
+  "tool": "get_status",
+  "visible_tools": ["get_status"]
+}

@@ -230,3 +230,29 @@ if __name__ == "__main__":
         with pytest.raises(Fault, match="DATABASE_NOT_READY"):
             Store(os.environ["RB_DATABASE"], "other", True, initialize=False)
     print("Disposable PostgreSQL service contracts passed")
+
+
+def test_external_pilot_client_and_receipt(tmp_path, monkeypatch):
+    import runpy
+
+    root = Path(__file__).resolve().parents[2]
+    probe = runpy.run_path(str(root / "scripts/pilot.py"))
+    config = json.loads((root / "deploy/pilot/checks.example.json").read_text())
+    config.update(tenant="pilot", chat_target="assistant", mcp_target="operations", guardrail="core@1",
+                  tool="status", visible_tools=["status"])
+    configure(monkeypatch)
+    path = tmp_path / "contracts.db"
+    Store(path, "pilot", True)
+    monkeypatch.setattr(api, "Store", lambda dsn, *args, **kw: Store(path, *args, **kw))
+    with pair(DSN, DSN) as (admin, runtime):
+        calls = simulate_upstreams(monkeypatch)
+        exercise(admin, runtime, calls)
+        clients = {"admin":admin, "maas":runtime, "mcp":runtime}
+        report = probe["run"](config, clients)
+        assert report["catalog_revision"] == 9 and len(report["requests"]) == 7
+        assert calls.count("192.0.2.22") == 1
+        assert "test@example.org" not in json.dumps(report)
+        with pytest.raises(probe["GateFailure"], match="visibility"):
+            probe["run"](dict(config, visible_tools=["status","extra"]), clients)
+    with pytest.raises(probe["GateFailure"], match="HTTPS"):
+        probe["validate"](dict(config, maas="http://other.example.org"))
