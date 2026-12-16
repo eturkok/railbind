@@ -7,6 +7,7 @@
 - Sample a candidate guardrail against real chat and MCP stages without replaying a model completion or tool call. Pause and resume routes. Preview and verify an MCP schema refresh.
 - Export guardrails as JSON or YAML. Review a promotion plan, then apply version-pinned changes and route assignments in one transaction. Archive unused policy versions and compare policy effects in the console.
 - Inspect function definitions, proposals and results. Return SSE chunks only after output checks and audit. Enable scanned TXT and PDF requests on designated routes.
+- Reconcile decision and catalog records with read-only daily exports. Verify the OCI chart bytes with the detached Sigstore bundle included in this release.
 
 Upgrade all replicas before using new catalog fields. Drain older runtimes before pausing routes. Verify site health, gateway isolation and upstream capacity before admitting traffic.
 

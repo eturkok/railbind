@@ -15,13 +15,16 @@ mkdir "$out"
 cp "$RUNNER_TEMP/application/dist/$zip" "$out/"
 python3 scripts/release.py --tag "$tag" --archive "$out/$zip" --notes "$notes"
 unzip -p "$out/$zip" railbind/dist/RailBind_Demo.html > "$out/RailBind_Demo.html"
+cp "$RUNNER_TEMP/application/reports/postgres-drill.json" "$out/postgres-drill.json"
+jq -e '(.before.audited == .before.requests) and (.after.audited == .after.requests) and (.before.requests == 200) and (.after.requests == 200)' "$out/postgres-drill.json" >/dev/null
 cp "$RUNNER_TEMP/sbom/image.cdx.json" LICENSE NOTICE THIRD_PARTY_NOTICES.txt "$out/"
 jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$out/image.cdx.json" >/dev/null
 
 cp LICENSE NOTICE THIRD_PARTY_NOTICES.txt deploy/railbind/
 helm package deploy/railbind --destination "$out"
 tar -czf "$out/railbind-$VERSION-multi-dc.tar.gz" LICENSE NOTICE THIRD_PARTY_NOTICES.txt \
-  docs/MULTI_DC.md deploy/multi-dc/{common,dc-a,dc-b}.yaml
+  docs/MULTI_DC.md docs/ROLLOUT.md deploy/multi-dc/{common,dc-a,dc-b}.yaml \
+  deploy/monitoring/{dashboard.json,alerts.yaml} deploy/policies/support.yaml
 helm lint "$out/$tgz" -f deploy/pilot/values.example.yaml \
   --set-string image.digest="sha256:$(printf '%064d' 0)"
 mv "$RUNNER_TEMP/image/railbind-image.tar.gz" "$out/$archive"
@@ -72,6 +75,8 @@ cosign verify-attestation "${identity[@]}" --type cyclonedx "$ref" >/dev/null
 
 (
   cd "$out"
+  cosign sign-blob --yes --bundle "$tgz.sigstore.json" "$tgz"
+  cosign verify-blob "${identity[@]}" --bundle "$tgz.sigstore.json" "$tgz"
   sha256sum ./* > "$RUNNER_TEMP/SHA256SUMS"
   mv "$RUNNER_TEMP/SHA256SUMS" .
   cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
@@ -86,6 +91,7 @@ helm push "$out/$tgz" "$chart"
 mkdir "$RUNNER_TEMP/pulled"
 helm pull "$chart/railbind" --version "$VERSION" -d "$RUNNER_TEMP/pulled"
 cmp "$out/$tgz" "$RUNNER_TEMP/pulled/$tgz"
+cosign verify-blob "${identity[@]}" --bundle "$out/$tgz.sigstore.json" "$RUNNER_TEMP/pulled/$tgz"
 helm template rb "$RUNNER_TEMP/pulled/$tgz" -f deploy/pilot/values.example.yaml \
   --set-string "image.repository=$image,image.digest=$digest" > "$RUNNER_TEMP/rendered.yaml"
 grep -Fq "$ref" "$RUNNER_TEMP/rendered.yaml"
@@ -97,6 +103,7 @@ cat >> "$notes" <<EOF
 - **Image** · \`$ref\`
 - **Helm** · \`helm pull $chart/railbind --version $VERSION\`
 - **Multi-DC** · [Configure active-active sites]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/MULTI_DC.md) with the common and site-specific Helm overlays in the multi-dc archive.
+- [Operate this version]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ROLLOUT.md) · [Review a YAML policy]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/deploy/policies/support.yaml)
 - **Offline** · Download the ZIP for the API and console or open RailBind_Demo.html for a browser-only demo.
 - [Verify the signed checksums and packages]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/RELEASING.md) · [Deployment guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/OPERATIONS.md)
 EOF
@@ -106,5 +113,27 @@ gh release download "$tag" --dir "$RUNNER_TEMP/download"
   cd "$RUNNER_TEMP/download"
   cosign verify-blob "${identity[@]}" --bundle SHA256SUMS.sigstore.json SHA256SUMS
   sha256sum --check SHA256SUMS
+  cosign verify-blob "${identity[@]}" --bundle "$tgz.sigstore.json" "$tgz"
 )
 echo "[$tag]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag) · $ref" >> "$GITHUB_STEP_SUMMARY"
+
+# Pull both registry packages from a clean client after the release is durable.
+# New repositories may need the owner to enable public package visibility.
+(
+  unset GH_TOKEN GITHUB_TOKEN DOCKER_AUTH_CONFIG
+  export DOCKER_CONFIG="$RUNNER_TEMP/anonymous-docker"
+  export HELM_REGISTRY_CONFIG="$RUNNER_TEMP/anonymous-helm/config.json"
+  mkdir -p "$DOCKER_CONFIG" "$(dirname "$HELM_REGISTRY_CONFIG")" "$RUNNER_TEMP/anonymous"
+  for pause in 0 5 15; do
+    sleep "$pause"
+    if docker pull "$image:$VERSION" && \
+       helm pull "$chart/railbind" --version "$VERSION" -d "$RUNNER_TEMP/anonymous" && \
+       cmp "$out/$tgz" "$RUNNER_TEMP/anonymous/$tgz" && \
+       test "$(docker inspect "$image:$VERSION" -f '{{.Id}}')" = "$id"; then
+      echo "Anonymous image and Helm downloads verified for $tag"
+      exit 0
+    fi
+  done
+  echo "::error::Release published, but the anonymous registry check failed. Check both GHCR packages before announcing availability."
+  exit 1
+)

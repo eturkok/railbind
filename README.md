@@ -46,7 +46,7 @@ A support assistant answers a question in chat. A moment later, an MCP tool retr
 
 **Try it in your browser** · Download [RailBind_Demo.html](https://github.com/eturkok/railbind/releases/latest/download/RailBind_Demo.html) and open it locally. The demo uses in-memory examples.
 
-**Run the service** · The [release ZIP](https://github.com/eturkok/railbind/releases/download/v0.8.0/RailBind_v0.8.0.zip) includes the built React console. [Verify the download](docs/RELEASING.md), extract it and run `./run.sh` from the `railbind` folder with Python 3.14.
+**Run the service** · The [release ZIP](https://github.com/eturkok/railbind/releases/download/v0.9.0/RailBind_v0.9.0.zip) includes the built React console. [Verify the download](docs/RELEASING.md), extract it and run `./run.sh` from the `railbind` folder with Python 3.14.
 
 **Develop from source** · Use Python 3.14, Node.js 26, npm and Make on macOS or Linux.
 
@@ -124,7 +124,7 @@ The 0.9 source tree includes a [portable YAML example](deploy/policies/support.y
 | Promote | [Management CLI](scripts/policies.py) | Keep local endpoints and tool overrides. Reject version conflicts and stale plans |
 | Operate | [Grafana dashboard](deploy/monitoring/dashboard.json) · [Alerts](deploy/monitoring/alerts.yaml) | Track latency, errors, audit commits and catalog revisions across sites |
 
-[Upgrade and rollout guide](docs/ROLLOUT.md) · [Recovery drill](docs/MULTI_DC.md) · [Deployment checks](docs/PILOT.md)
+[Benchmarks and scope](docs/BENCHMARKS.md) · [Upgrade and rollout guide](docs/ROLLOUT.md) · [Recovery drill](docs/MULTI_DC.md) · [Deployment checks](docs/PILOT.md)
 
 ## Integration contract
 
@@ -143,8 +143,8 @@ Chat can return JSON or buffered SSE. The first chunk follows the complete outpu
 [GitHub Releases](https://github.com/eturkok/railbind/releases) includes both packages for offline transfer, a CycloneDX SBOM and signed checksums. The image targets Linux AMD64.
 
 ```sh
-docker pull ghcr.io/eturkok/railbind:0.8.0
-helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.8.0
+docker pull ghcr.io/eturkok/railbind:0.9.0
+helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.9.0
 ```
 
 The [Helm chart](deploy/railbind) separates management, runtime and the optional document worker. A one-shot migration uses its own database account. Production starts with an empty destination catalog and requires verified PostgreSQL TLS.

@@ -70,7 +70,7 @@ Bir embedding bağlantısını doğrulayıp eksik kaynağı engelleyen politikay
 - **MCP sunucuları** üzerinden şema değişikliklerini inceleyin. Araç erişimleri MCP Gateway üzerinde kalır.
 - Sohbet için isteğe bağlı SSE çıktısı, tüm yanıt denetlenip karar kaydedildikten sonra başlar. Fonksiyon önerilerini gateway yürütür. Tarama servisi ve embedding modeli tanımlanmış belge rotalarında TXT ve metin içeren PDF kullanılabilir.
 
-[Kurulum ve aktarım adımları](docs/ROLLOUT.md) · [Grafana paneli](deploy/monitoring/dashboard.json) · [Prometheus alarm kuralları](deploy/monitoring/alerts.yaml)
+[Ölçümler ve kapsam](docs/BENCHMARKS.md) · [Kurulum ve aktarım adımları](docs/ROLLOUT.md) · [Grafana paneli](deploy/monitoring/dashboard.json) · [Prometheus alarm kuralları](deploy/monitoring/alerts.yaml)
 
 ## Pilot ve canlıya geçiş
 
@@ -96,11 +96,11 @@ RailBind ile iki veya daha fazla veri merkezinde aynı anda trafik alabilirsiniz
 
 ## Sürüm paketleri ve lisans
 
-[v0.8.0 sürümünden](https://github.com/eturkok/railbind/releases/tag/v0.8.0) derlenmiş yönetim arayüzünü içeren ZIP paketini, çevrimdışı demoyu, Linux AMD64 imajını ve Helm paketini indirebilirsiniz. Kurulumdan önce [imzayı ve SHA-256 listesini doğrulayın](docs/RELEASING.md). Canlı ortama geçerken imajı doğrulanmış digest ile sabitleyin.
+[v0.9.0 sürümünden](https://github.com/eturkok/railbind/releases/tag/v0.9.0) derlenmiş yönetim arayüzünü içeren ZIP paketini, çevrimdışı demoyu, Linux AMD64 imajını ve Helm paketini indirebilirsiniz. Kurulumdan önce [imzayı ve SHA-256 listesini doğrulayın](docs/RELEASING.md). Canlı ortama geçerken imajı doğrulanmış digest ile sabitleyin.
 
 ```sh
-docker pull ghcr.io/eturkok/railbind:0.8.0
-helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.8.0
+docker pull ghcr.io/eturkok/railbind:0.9.0
+helm pull oci://ghcr.io/eturkok/charts/railbind --version 0.9.0
 ```
 
 RailBind [Apache Lisansı 2.0](LICENSE) ile yayımlanır. [Proje bildirimi](NOTICE) · [Üçüncü taraf lisansları](THIRD_PARTY_NOTICES.txt) · [Sürüm geçmişi](CHANGELOG.md)
