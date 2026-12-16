@@ -1,0 +1,154 @@
+{{- $root := . -}}
+{{- $tenant := required "tenant is required" .Values.tenant -}}
+{{- $repo := required "image.repository is required" .Values.image.repository -}}
+{{- $digest := required "use image.digest with a sha256 digest" .Values.image.digest -}}
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" $digest) -}}{{ fail "Invalid image digest" }}{{- end -}}
+{{- range $role := list "admin" "runtime" "worker" }}
+{{- $cfg := index $root.Values $role }}
+{{- $name := printf "%s-%s" $root.Release.Name $role }}
+{{- if $cfg.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: {{ $root.Release.Name }}
+    app.kubernetes.io/component: {{ $role }}
+  ports:
+    - name: {{ if eq $role "worker" }}https{{ else }}http{{ end }}
+      port: 8080
+      targetPort: service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: {{ $cfg.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $root.Release.Name }}
+      app.kubernetes.io/component: {{ $role }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ $root.Release.Name }}
+        app.kubernetes.io/component: {{ $role }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 135
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ $root.Release.Name }}
+              app.kubernetes.io/component: {{ $role }}
+      containers:
+        - name: {{ $role }}
+          image: {{ printf "%s@%s" $repo $digest | quote }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          {{- if eq $role "worker" }}
+          command: ["python","-m","uvicorn","railbind.main:app","--app-dir","backend","--host","0.0.0.0","--port","8080","--no-proxy-headers","--no-access-log","--ssl-keyfile","/etc/worker/tls.key","--ssl-certfile","/etc/worker/tls.crt"]
+          {{- end }}
+          ports:
+            - name: service
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          envFrom:
+            - secretRef:
+                name: {{ $cfg.secret }}
+          env:
+            - name: RB_ENV
+              value: production
+            - name: RB_MODE
+              value: {{ $role }}
+            - name: RB_TENANT
+              value: {{ $tenant | quote }}
+            - name: RB_HOSTS
+              value: {{ printf "localhost,127.0.0.1,%s,%s.%s.svc,%s" $name $name $root.Release.Namespace (required "hosts is required" $root.Values.hosts) | quote }}
+            {{- if eq $role "admin" }}
+            - name: RB_PUBLIC_ORIGIN
+              value: {{ required "publicOrigin must be HTTPS" $root.Values.publicOrigin | quote }}
+            {{- if $root.Values.worker.enabled }}
+            - name: RB_WORKER_URL
+              value: {{ printf "https://%s-worker.%s.svc:8080" $root.Release.Name $root.Release.Namespace | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if $root.Values.caSecret }}
+            - name: RB_CA_FILE
+              value: /etc/railbind-ca/ca.crt
+            {{- end }}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits:
+              cpu: {{ $cfg.cpu | quote }}
+              memory: {{ $cfg.memory | quote }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: service
+              scheme: {{ if eq $role "worker" }}HTTPS{{ else }}HTTP{{ end }}
+              httpHeaders: [{name: Host, value: localhost}]
+            timeoutSeconds: 8
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: service
+              scheme: {{ if eq $role "worker" }}HTTPS{{ else }}HTTP{{ end }}
+              httpHeaders: [{name: Host, value: localhost}]
+            initialDelaySeconds: 20
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if eq $role "worker" }}
+            - {name: tls, mountPath: /etc/worker, readOnly: true}
+            {{- end }}
+            {{- if $root.Values.caSecret }}
+            - {name: ca, mountPath: /etc/railbind-ca, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {medium: Memory, sizeLimit: 16Mi}
+        {{- if eq $role "worker" }}
+        - name: tls
+          secret:
+            secretName: {{ $cfg.tlsSecret }}
+        {{- end }}
+        {{- if $root.Values.caSecret }}
+        - name: ca
+          secret:
+            secretName: {{ $root.Values.caSecret }}
+        {{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $root.Release.Name }}
+      app.kubernetes.io/component: {{ $role }}
+{{- end }}
+{{- end }}

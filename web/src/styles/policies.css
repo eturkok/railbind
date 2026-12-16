@@ -1,0 +1,71 @@
+.instruction-editor, .instruction-summary, .policy-filters {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.policy-filters {
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 28%) auto;
+  align-items: center;
+}
+.instruction-editor textarea {
+  margin-top: 6px;
+  min-height: 98px;
+}
+.instruction-summary {
+  padding: 12px 15px;
+  background: var(--surface);
+  border-inline-start: 3px solid var(--primary);
+  border-radius: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.instruction-summary p {
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+.policy-picker {
+  max-height: 42vh;
+  overflow-y: auto;
+}
+.policy-picker h4 {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.policy-picker .between {
+  padding: 6px 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--hair);
+}
+.policy-picker .check {
+  flex: 1;
+  min-width: 0;
+}
+.policy-picker small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.policy-picker .select {
+  flex: 0 0 auto;
+}
+.manage .actions {
+  margin-top: auto;
+}
+@media (max-width: 720px) {
+  .policy-filters { grid-template-columns: 1fr; }
+}
+.checks > .tool-override {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+.tool-override code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .checks > .tool-override { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,39 @@
+name: Upgrade compatibility
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "web/**"
+      - ".github/workflows/compatibility.yaml"
+permissions:
+  contents: read
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.15'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: '.node-version'
+      - name: Install candidate versions in this disposable checkout
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install fastapi==0.168.1 uvicorn httpx httpx2 pytest pypdf "psycopg[binary]"
+          .venv/bin/python -m pip check
+          npm --prefix web ci --no-fund --no-audit
+          npm --prefix web install --no-save --package-lock=false --no-fund --no-audit react@19.3.0 react-dom@19.3.0 typescript@7.0.2
+          node -p "['react', 'react-dom', 'typescript'].map(n => n + '@' + require('./web/node_modules/' + n + '/package.json').version)"
+      - name: Run contracts, UI, engine and regression checks
+        run: |
+          make contracts
+          make check
+          make quality
+          git diff --exit-code -- web/package*.json backend/*.lock
+      - name: Report schema differences
+        if: always()
+        run: git diff --stat -- docs/openapi.json web/src/rules.generated.ts

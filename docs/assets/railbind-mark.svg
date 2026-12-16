@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="RailBind">
+  <defs>
+    <linearGradient id="navy" x2=".8" y2="1">
+      <stop stop-color="#103f78"/><stop offset="1" stop-color="#071b3d"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="78" height="78" rx="21" fill="url(#navy)" stroke="#38649b"/>
+  <g transform="translate(16 13) scale(1.38)">
+    <path fill="#a5dcff" d="M2 9 17 1q1-.6 2 0l14 8-8 4.7-7-4L10 14v13.2L2 32z"/>
+    <path fill="#35b9ff" d="m13 15.8 8-4.3 4 2.2 8-4.7v9.2l-12.3 7.2L13 21z"/>
+    <path fill="#5389ff" d="m13 23.5 7.7 4.5 5-3 7.5 4.4-12.5 7.3-7.7-4.4z"/>
+    <path fill="#99caff" d="m25.7 25 7.5-4.3v8.7z"/>
+  </g>
+</svg>

@@ -1,0 +1,99 @@
+name: Verify RailBind
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make setup
+      - run: make lint
+      - run: make quality
+      - run: make package
+      - name: Run production-mode PostgreSQL, tenant separation and restore tests
+        run: ./scripts/ci-postgres.sh
+      - name: Browser smoke on desktop and mobile
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui" playwright@1.62.1
+          "$RUNNER_TEMP/ui/node_modules/.bin/playwright" install --with-deps chromium
+          RB_DATABASE="$RUNNER_TEMP/test.db" ./run.sh &
+          PID=$!
+          trap 'kill "$PID"' EXIT
+          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/health
+          NODE_PATH="$RUNNER_TEMP/ui/node_modules" node scripts/ui-smoke.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: railbind-application
+          path: |
+            dist/RailBind_v*.zip
+            reports/*.json
+          if-no-files-found: error
+  chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
+        with:
+          version: 'v3.19.0'
+      - run: ./scripts/check-chart.sh
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and exercise a loopback-only split stack
+        run: |
+          python3 scripts/dev_env.py
+          trap 'docker compose down -v' EXIT
+          docker compose up --build --wait --wait-timeout 240
+          image="$(docker compose images -q runtime | head -1)"
+          test -n "$image"
+          docker tag "$image" railbind:checked
+          python3 -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/python" -m pip install "$(grep '^httpx==' backend/requirements.lock)"
+          RB_URL=http://127.0.0.1:8081 "$RUNNER_TEMP/smoke/bin/python" scripts/smoke.py
+          "$RUNNER_TEMP/smoke/bin/python" scripts/verify-split.py
+      - name: Scan application image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: railbind:checked
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: false
+      - name: Produce CycloneDX inventory
+        if: success() || failure()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: railbind:checked
+          format: cyclonedx
+          output: image.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: image-sbom
+          path: image.cdx.json
+          if-no-files-found: warn

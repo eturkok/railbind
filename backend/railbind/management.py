@@ -1,0 +1,69 @@
+"""Gateway-facing configuration and testing endpoints."""
+import time
+
+from fastapi import APIRouter
+from starlette.concurrency import run_in_threadpool
+
+from . import documents, mcp_client, models
+from .catalog import find
+from .contracts import Action, Draft, DraftRef, Fault, Trial
+from .playground import run_trial
+from .store import Store
+
+
+def management_router(store: Store, days: int, mode: str) -> APIRouter:
+    router = APIRouter(prefix="/api", tags=["Management"])
+
+    @router.get("/state")
+    def state():
+        return {
+            "catalog": store.read(),
+            "events": store.events(),
+            "drafts": store.drafts(),
+            "session": {
+                "tenant": store.tenant,
+                "production": store.production,
+                "files": documents.enabled(),
+                "retention": days,
+                "mode": mode,
+            },
+        }
+
+    @router.get("/metrics")
+    def metrics(hours: int = 24, target: str = ""):
+        if hours not in (1, 24, 168):
+            raise Fault("INVALID_PERIOD")
+        if target:
+            find(store.read()["targets"], target)
+        end = int(time.time() * 1000) + 1
+        buckets = 42 if hours == 168 else 48
+        return store.metrics(end - hours * 3_600_000, end, buckets, target)
+
+    @router.post("/drafts")
+    def save_draft(body: Draft):
+        return store.save_draft(body)
+
+    @router.post("/drafts/discard")
+    def discard_draft(body: DraftRef):
+        return store.discard_draft(body)
+
+    @router.post("/action")
+    async def action(command: Action):
+        if command.kind == "mcp":
+            command._discovered = await mcp_client.discover(command.server.model_dump())
+        if command.kind == "model":
+            await models.verify(command.model.model_dump())
+        return await run_in_threadpool(store.change, command)
+
+    @router.post("/verify/{model_id}")
+    async def verify(model_id: str):
+        current = await run_in_threadpool(store.read)
+        model = find(current["models"], model_id)
+        await models.verify(model)
+        return {"status": "ok", "local": model["profile"] == "local"}
+
+    @router.post("/test")
+    async def test(trial: Trial):
+        return await run_trial(store, trial)
+
+    return router

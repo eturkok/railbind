@@ -1,0 +1,146 @@
+.section-head {
+  padding: 16px 22px;
+}
+.table-scroll {
+  overflow: auto;
+  border-radius: 0 0 15px 15px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 10px 14px;
+  color: var(--muted);
+}
+th {
+  background: var(--surface);
+  border-block: 1px solid var(--hair);
+  font-size: 12px;
+  font-weight: 550;
+  height: 39px;
+}
+th:first-child,
+td:first-child {
+  padding-left: 22px;
+}
+td:last-child {
+  padding: 0 14px 0 0;
+  width: 40px;
+}
+td {
+  border-bottom: 1px solid var(--hair);
+  height: 53px;
+}
+td strong {
+  font-weight: 520;
+}
+td .iconbox {
+  border-radius: 8px;
+  width: 29px;
+  height: 29px;
+}
+td .iconbox svg {
+  width: 16px;
+  height: 16px;
+}
+tr:last-child td {
+  border-bottom: none;
+}
+tbody tr {
+  cursor: pointer;
+}
+tbody tr:hover {
+  background: var(--surface);
+}
+.time {
+  font-variant-numeric: tabular-nums;
+}
+.badge,
+.tag {
+  width: fit-content;
+  color: var(--ink);
+  background: var(--surface);
+  background: color-mix(in srgb, var(--tone) 10%, var(--panel));
+  color: color-mix(in srgb, var(--tone) 84%, var(--ink));
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.badge {
+  border-radius: 20px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 560;
+}
+.badge svg {
+  stroke-width: 2.2;
+}
+.allow {
+  --tone: var(--green);
+}
+.block,
+.error {
+  --tone: var(--red);
+}
+.filters,
+.pager {
+  padding: 18px 22px;
+  gap: 12px;
+}
+.pager {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.pager button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.search {
+  position: relative;
+  flex: 1;
+  min-width: 190px;
+}
+.search input {
+  padding-left: 36px;
+  height: 39px;
+  margin: 0 !important;
+}
+.search svg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--muted);
+}
+.empty {
+  display: flex;
+  flex: 1;
+  min-height: 185px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 9px;
+  padding: 24px;
+  text-align: center;
+  color: var(--soft);
+}
+.empty p {
+  font-size: 13px;
+}
+.empty svg {
+  order: -1;
+  margin-bottom: 4px;
+  color: var(--primary);
+}

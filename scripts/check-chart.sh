@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+chart=deploy/railbind
+args=(-f deploy/pilot/values.example.yaml --set-string image.digest="sha256:$(printf '%064d' 0)")
+helm lint "$chart" "${args[@]}"
+render="$(mktemp)"
+trap 'rm -f "$render"' EXIT
+helm template rb "$chart" "${args[@]}" --set worker.enabled=true --set migration.enabled=true > "$render"
+test "$(grep -c '^kind: NetworkPolicy$' "$render")" -eq 6
+test "$(grep -c '^kind: Job$' "$render")" -eq 1
+test "$(grep -c 'type: ClusterIP' "$render")" -eq 3
+! grep -E 'type: (NodePort|LoadBalancer)|kind: Ingress' "$render"
+helm template rb "$chart" "${args[@]}" --set admin.enabled=false --set runtime.enabled=false --set migration.enabled=true > "$render"
+grep -q '^kind: Job$' "$render"
+if grep -q '^kind: Deployment$' "$render"; then exit 1; fi
+for invalid in 'runtime.gatewaySources=[]' 'egress.database=[]' 'egress.endpoints=[]' 'admin.gatewaySources=[{"namespace":"unsafe","podLabels":{}}]'; do
+  if helm template rb "$chart" "${args[@]}" --set-json "$invalid" >/dev/null 2>&1; then
+    echo "Unexpected acceptance of invalid input: $invalid" >&2
+    exit 1
+  fi
+done

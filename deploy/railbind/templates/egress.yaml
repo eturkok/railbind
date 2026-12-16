@@ -1,0 +1,62 @@
+{{- $net := .Values.egress }}
+{{- if or .Values.admin.enabled .Values.runtime.enabled .Values.migration.enabled }}
+{{- if not $net.database }}{{- fail "Configure egress.database CIDR and port" }}{{- end }}
+{{- if and (or .Values.admin.enabled .Values.runtime.enabled) (not $net.endpoints) }}
+{{- fail "Configure egress.endpoints CIDR and port" }}
+{{- end }}
+{{- if not $net.dns.podLabels }}{{- fail "Set DNS pod labels" }}{{- end }}
+{{- range $role := list "admin" "runtime" "migration" }}
+{{- $cfg := index $.Values $role }}
+{{- if $cfg.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $.Release.Name }}-{{ $role }}-egress
+  {{- if eq $role "migration" }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+  {{- end }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: {{ $role }}
+  {{- if eq $role "migration" }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  {{- else }}
+  policyTypes: [Egress]
+  {{- end }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ required "Configure DNS namespace" $net.dns.namespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $net.dns.podLabels | nindent 14 }}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    {{- $out := $net.database }}
+    {{- if ne $role "migration" }}{{- $out = concat $out $net.endpoints }}{{- end }}
+    {{- range $peer := $out }}
+    {{- if or (not $peer.cidr) (hasSuffix "/0" $peer.cidr) (lt (int $peer.port) 1) (gt (int $peer.port) 65535) }}
+    {{- fail "Use explicit destination CIDRs and ports" }}
+    {{- end }}
+    - to:
+        - ipBlock: {cidr: {{ $peer.cidr | quote }}}
+      ports: [{protocol: TCP, port: {{ int $peer.port }}}]
+    {{- end }}
+    {{- if and (eq $role "admin") $.Values.worker.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ $.Release.Name }}
+              app.kubernetes.io/component: worker
+      ports: [{protocol: TCP, port: 8080}]
+    {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,64 @@
+<p align="center"><img src="docs/assets/railbind-mark.svg" width="78" alt="RailBind"></p>
+<h1 align="center">RailBind</h1>
+<p align="center"><strong>Bir politika yazın. Aynı sürümü LLM’lere ve MCP araçlarına bağlayın.</strong></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/POLICIES.tr.md">Politika rehberi</a> · <a href="docs/MCP.tr.md">MCP</a> · <a href="docs/GATEWAY.tr.md">Gateway</a> · <a href="docs/PILOT.md">Üretim hazırlığı</a></p>
+
+![İki rotada aynı guardrail ile girdi ve çıktı denetimi](docs/assets/railbind-flow.svg)
+
+Kimlik doğrulama, yetkilendirme, kota, kullanıcı ve araç izinleri ile gerekli onaylar gateway’lerde yürütülür. Yönetim ekranı da kendi gateway’i arkasında çalışır. RailBind kullanıcı hesabı veya erişim anahtarı yönetmez. Yalnızca içerik ve guardrail kararlarını uygular.
+
+**0.5’ten geçmeden önce** yönetim, model, MCP ve araç erişimlerini gateway’lere taşıyın. Doğrudan erişimi ağ düzeyinde kapatın. [Geçiş adımlarını](docs/GATEWAY.tr.md) tamamlamadan eski veritabanı üzerinde yeni uygulamayı başlatmayın.
+
+## LLM ve MCP atamaları
+
+**Guardrail’ler** sayfasında aynı sürümü **LLM’e bağla** veya **MCP’ye bağla** ile birden çok rotada kullanabilirsiniz. MCP rotasındaki tüm araçlar varsayılan guardrail’den geçer. İsterseniz belirli araçlara bağımsız guardrail sürümleri atayın. **Playground → Operasyon araçları** ekranı gerçek aracı çalıştırmadan parametre ve sonuç denetimlerini gösterir. [MCP rehberi](docs/MCP.tr.md) hem ekranları hem API isteklerini anlatır.
+
+## Politika yazma ve LLM’e bağlama
+
+[Uygulamalı rehber ve API örnekleri](docs/POLICIES.tr.md) ile başlayın. **Politikalar → Yeni politika** ekranında bir talimat yazın veya şablon seçin. Kategoriyi, aşamaları ve eylemi belirleyin. Kaydettikten sonra **Guardrail oluştur** üzerinden diğer politikaları seçin. **Guardrail’ler → Test et** ile deneyin. **LLM’e bağla** üzerinden hedefi, karar modelini ve korunacak modeli seçin.
+
+Yerel örnekler birebir metin eşleşmesi kullanır. Serbest metin değerlendirmesi için API sürümüne Yapılandırılmış sohbet destekli bir Guardian bağlayın.
+
+## Nereden başlamalı?
+
+- **Geliştirme** için [geliştirici rehberini](docs/DEVELOPMENT.tr.md) açın. İlk kurulumda `make setup`, ardından `make check` ve `make dev` çalıştırın.
+- **Kurulumsuz deneme** için `dist/RailBind_Demo.html` dosyasını tarayıcıda açın. Örnek modeller, trafik ve yerel TXT araması kullanılır. Sayfayı yenilemek çalışma alanındaki denemeleri sıfırlar.
+- **Yerel API** için aşağıdaki başlatıcıyı kullanın. Bu sürümde ayarlar ve karar kayıtları SQLite üzerinde kalıcıdır.
+
+## İlk çalıştırma
+
+Arşivi açın. Python 3.14 bulunan bir bilgisayarda railbind klasöründen aşağıdaki komutu çalıştırın. macOS’ta aynı işlem için RailBind.command dosyasına çift tıklayabilirsiniz.
+
+```sh
+./run.sh
+```
+
+Uvicorn hazır olduğunda [RailBind’i açın](http://127.0.0.1:8080). Terminal açık kalmalı. Durdurmak için Control+C kullanın. İlk kurulumda Python paketlerine erişim gerekir. Arşivde derlenmiş arayüz bulunur. HTML dosyasını doğrudan açarsanız API çalışmaz.
+
+Ürün ilk açılışta İngilizce ve açık temayla gelir. Üst çubuktan **TR** seçin. Ay simgesi koyu temaya, güneş simgesi açık temaya geçer. İki seçimi de **Ayarlar** ekranından değiştirebilirsiniz. Tarayıcı bu tercihleri ayrı saklar. Tarayıcı depolamayı engelliyorsa tercihler yalnızca açık sayfada geçerlidir.
+
+## İlk kontrol
+
+1. **Playground** ekranında **Çalışan asistanı** hedefini seçin. **Normal istek**, **E-posta** ve **Çıktı engeli** örneklerini ayrı ayrı çalıştırın. E-posta örneği yanıt modeli çağrılmadan durur. Çıktı örneğinde üretilen içerik istemciye ulaşmaz.
+2. **Karar kayıtları** üzerinden işlem adımlarını açın. **Genel bakış** ekranındaki değerler gerçekleşen işlemlerden hesaplanır. İlk kurulumda grafiklerin boş olması beklenir.
+3. **Politikalar** ekranında bir taslak kaydedip yeniden açın. Yeni sürümü kaydettikten sonra Playground’da etkin atamayla karşılaştırın. **Hedefler** üzerinden bir veya birden çok hedefe uygulayın.
+4. Hedefi önizleyip uygulayın. Atama tek işlemde kaydedilir. **Sürüm geçmişi** ekranından gateway istek kimliğine ulaşabilirsiniz. Geri alma önceki atamayı geri getirir.
+
+## Ayrı servislerle geliştirme
+
+```sh
+python3 scripts/dev_env.py
+docker compose up -d --build --wait
+```
+
+İlk komut yalnızca geliştirme veritabanı için bir parola oluşturur ve bir kez çalıştırılır. .env dosyasını paylaşmayın. Yönetim servisi 8080, runtime 8081 portunda sadece yerel bağlantı kabul eder. Dosyalı test için ek servisleri başlatın.
+
+```sh
+docker compose -f compose.yaml -f compose.files.yaml up -d --build --wait
+```
+
+Bir embedding bağlantısını doğrulayıp eksik kaynağı engelleyen politikayı seçin. TXT veya metin içeren PDF yüklenebilir. Tarayıcı dosya seçimini 30 dakika sonra temizler. Sunucuda içerik ve vektörler istek süresince bellekte tutulur. Tarama servisi çalışmıyorsa dosya işlenmez.
+
+## Canlıya geçiş
+
+Yerel portları dış ağa açmayın. Yerel yanıtlar sabittir. Üretimde yönetim ve runtime ayrı çalışır. Kurulum başına PostgreSQL ve gerçek uç noktalar gerekir. Gateway’den geçmeyen isteklerin servise ulaşamadığını doğrulayın. [İşletim kılavuzundaki](docs/OPERATIONS.md) pilot kontrollerini tamamlayın.

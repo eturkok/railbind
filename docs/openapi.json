@@ -1,0 +1,1568 @@
+{
+  "components": {
+    "schemas": {
+      "AddGuardrail": {
+        "additionalProperties": false,
+        "properties": {
+          "family": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Family",
+            "type": "string"
+          },
+          "kind": {
+            "const": "guardrail",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "policies": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9-]{1,47}@[1-9][0-9]{0,9}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Policies",
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "family",
+          "name",
+          "policies"
+        ],
+        "title": "AddGuardrail",
+        "type": "object"
+      },
+      "AddMcp": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "mcp",
+            "title": "Kind",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "server": {
+            "$ref": "#/components/schemas/McpServer"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "server"
+        ],
+        "title": "AddMcp",
+        "type": "object"
+      },
+      "AddModel": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "model",
+            "title": "Kind",
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "model"
+        ],
+        "title": "AddModel",
+        "type": "object"
+      },
+      "AddPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "default": "General",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Category",
+            "type": "string"
+          },
+          "draft_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Version"
+          },
+          "family": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Family",
+            "type": "string"
+          },
+          "instruction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Instruction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "const": "policy",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "maxItems": 11,
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "family",
+          "name",
+          "revision",
+          "kind"
+        ],
+        "title": "AddPolicy",
+        "type": "object"
+      },
+      "AddTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/Binding"
+          },
+          "kind": {
+            "const": "target",
+            "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "MaaS",
+              "Proxy",
+              "Karar API’si",
+              "MCP"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "target",
+          "name",
+          "mode",
+          "binding"
+        ],
+        "title": "AddTarget",
+        "type": "object"
+      },
+      "Batch": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/Binding"
+          },
+          "kind": {
+            "const": "batch",
+            "title": "Kind",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "targets": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9-]{1,47}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 2,
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "targets",
+          "binding"
+        ],
+        "title": "Batch",
+        "type": "object"
+      },
+      "Bind": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/Binding"
+          },
+          "kind": {
+            "const": "bind",
+            "title": "Kind",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "target",
+          "binding"
+        ],
+        "title": "Bind",
+        "type": "object"
+      },
+      "Binding": {
+        "additionalProperties": false,
+        "properties": {
+          "guarded": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Guarded",
+            "type": "string"
+          },
+          "guardian": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Guardian",
+            "type": "string"
+          },
+          "guardrail": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9-]{1,47}@[1-9][0-9]{0,9}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardrail"
+          },
+          "policies": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9-]{1,47}@[1-9][0-9]{0,9}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Policies",
+            "type": "array"
+          },
+          "tool_guardrails": {
+            "anyOf": [
+              {
+                "maxProperties": 128,
+                "patternProperties": {
+                  "^[a-zA-Z0-9_.-]{1,128}$": {
+                    "pattern": "^[a-z][a-z0-9-]{1,47}@[1-9][0-9]{0,9}$",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Guardrails"
+          }
+        },
+        "required": [
+          "guardian",
+          "guarded"
+        ],
+        "title": "Binding",
+        "type": "object"
+      },
+      "Chat": {
+        "additionalProperties": false,
+        "properties": {
+          "max_tokens": {
+            "anyOf": [
+              {
+                "maximum": 8192.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Messages",
+            "type": "array"
+          },
+          "model": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Model",
+            "type": "string"
+          },
+          "stream": {
+            "const": false,
+            "default": false,
+            "title": "Stream",
+            "type": "boolean"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "maximum": 2.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          }
+        },
+        "required": [
+          "model",
+          "messages"
+        ],
+        "title": "Chat",
+        "type": "object"
+      },
+      "Check": {
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "enum": [
+              "input",
+              "context",
+              "output"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Target",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 32000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "stage",
+          "text"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
+      "Decision": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "allow",
+              "block"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "policy_versions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Policy Versions",
+            "type": "array"
+          },
+          "reason_codes": {
+            "items": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EMAIL_FOUND",
+                    "INJECTION",
+                    "SECRET_FOUND",
+                    "SOURCE_REQUIRED",
+                    "UNSUPPORTED_ANSWER"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "pattern": "^POLICY:[a-z][a-z0-9-]{1,47}@[1-9][0-9]{0,9}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "reason_codes",
+          "policy_versions",
+          "trace_id"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
+      "Draft": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "default": "General",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Category",
+            "type": "string"
+          },
+          "family": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Family",
+            "type": "string"
+          },
+          "instruction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Instruction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "maxItems": 11,
+            "title": "Rules",
+            "type": "array"
+          },
+          "version": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "family",
+          "name"
+        ],
+        "title": "Draft",
+        "type": "object"
+      },
+      "DraftRef": {
+        "additionalProperties": false,
+        "properties": {
+          "family": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Family",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "family",
+          "version"
+        ],
+        "title": "DraftRef",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Instruction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "block",
+              "monitor"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "allow_example": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Example"
+          },
+          "block_example": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Example"
+          },
+          "stages": {
+            "items": {
+              "enum": [
+                "input",
+                "context",
+                "output"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Stages",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 5,
+            "pattern": "\\S",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "stages",
+          "action"
+        ],
+        "title": "Instruction",
+        "type": "object"
+      },
+      "McpServer": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "profile": {
+            "const": "mcp",
+            "default": "mcp",
+            "title": "Profile",
+            "type": "string"
+          },
+          "protocol": {
+            "default": "2026-07-28",
+            "enum": [
+              "2026-07-28",
+              "2025-11-25"
+            ],
+            "title": "Protocol",
+            "type": "string"
+          },
+          "timeout": {
+            "default": 10000,
+            "maximum": 60000.0,
+            "minimum": 100.0,
+            "title": "Timeout",
+            "type": "integer"
+          },
+          "url": {
+            "maxLength": 300,
+            "minLength": 10,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url"
+        ],
+        "title": "McpServer",
+        "type": "object"
+      },
+      "Message": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 32000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "system",
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "Message",
+        "type": "object"
+      },
+      "Profile": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label_field": {
+            "default": "label",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
+            "title": "Label Field",
+            "type": "string"
+          },
+          "label_map": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EMAIL_FOUND",
+                    "INJECTION",
+                    "SECRET_FOUND",
+                    "SOURCE_REQUIRED",
+                    "UNSUPPORTED_ANSWER"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "SAFE",
+                  "type": "string"
+                }
+              ]
+            },
+            "maxProperties": 32,
+            "propertyNames": {
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "title": "Label Map",
+            "type": "object"
+          },
+          "model": {
+            "pattern": "^[a-zA-Z0-9_./:-]{1,100}$",
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "profile": {
+            "enum": [
+              "chat",
+              "classifier",
+              "json-chat",
+              "embedding"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "Guarded",
+              "Guardian",
+              "Embedding"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "score_field": {
+            "default": "score",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
+            "title": "Score Field",
+            "type": "string"
+          },
+          "threshold": {
+            "default": 0.5,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "number"
+          },
+          "thresholds": {
+            "additionalProperties": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "EMAIL_FOUND",
+                "INJECTION",
+                "SECRET_FOUND",
+                "SOURCE_REQUIRED",
+                "UNSUPPORTED_ANSWER"
+              ]
+            },
+            "title": "Thresholds",
+            "type": "object"
+          },
+          "timeout": {
+            "maximum": 60000.0,
+            "minimum": 100.0,
+            "title": "Timeout",
+            "type": "integer"
+          },
+          "url": {
+            "maxLength": 300,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "profile",
+          "model",
+          "url",
+          "timeout"
+        ],
+        "title": "Profile",
+        "type": "object"
+      },
+      "Rollback": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "rollback",
+            "title": "Kind",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "target"
+        ],
+        "title": "Rollback",
+        "type": "object"
+      },
+      "Rule": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "block",
+              "monitor"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "EMAIL_FOUND",
+              "INJECTION",
+              "SECRET_FOUND",
+              "SOURCE_REQUIRED",
+              "UNSUPPORTED_ANSWER"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "input",
+              "context",
+              "output"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "stage",
+          "action"
+        ],
+        "title": "Rule",
+        "type": "object"
+      },
+      "Trial": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Binding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "document": {
+            "anyOf": [
+              {
+                "maxLength": 6990508,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document"
+          },
+          "embedding": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9-]{1,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding"
+          },
+          "file_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "txt",
+                  "pdf"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Type"
+          },
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "tr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "sample_result": {
+            "anyOf": [
+              {
+                "maxLength": 32000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Result"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Target",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 32000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Text",
+            "type": "string"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "pattern": "^[a-zA-Z0-9_.-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool"
+          },
+          "use_source": {
+            "default": false,
+            "title": "Use Source",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target",
+          "text",
+          "revision"
+        ],
+        "title": "Trial",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "RailBind",
+    "version": "0.7.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/action": {
+      "post": {
+        "operationId": "action_api_action_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "batch": "#/components/schemas/Batch",
+                    "bind": "#/components/schemas/Bind",
+                    "guardrail": "#/components/schemas/AddGuardrail",
+                    "mcp": "#/components/schemas/AddMcp",
+                    "model": "#/components/schemas/AddModel",
+                    "policy": "#/components/schemas/AddPolicy",
+                    "rollback": "#/components/schemas/Rollback",
+                    "target": "#/components/schemas/AddTarget"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AddPolicy"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AddGuardrail"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AddMcp"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AddTarget"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AddModel"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Bind"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Rollback"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Batch"
+                  }
+                ],
+                "title": "Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Action",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/drafts": {
+      "post": {
+        "operationId": "save_draft_api_drafts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Draft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Draft",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/drafts/discard": {
+      "post": {
+        "operationId": "discard_draft_api_drafts_discard_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard Draft",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/metrics": {
+      "get": {
+        "operationId": "metrics_api_metrics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "title": "Hours",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Target",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Metrics",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/state": {
+      "get": {
+        "operationId": "state_api_state_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "State",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/test": {
+      "post": {
+        "operationId": "test_api_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/verify/{model_id}": {
+      "post": {
+        "operationId": "verify_api_verify__model_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/live": {
+      "get": {
+        "operationId": "live_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live"
+      }
+    },
+    "/v1/chat/completions": {
+      "post": {
+        "operationId": "proxy_v1_chat_completions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Chat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Proxy",
+        "tags": [
+          "Runtime"
+        ]
+      }
+    },
+    "/v1/evaluate": {
+      "post": {
+        "operationId": "evaluate_v1_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Check"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate",
+        "tags": [
+          "Runtime"
+        ]
+      }
+    },
+    "/v1/mcp/{target}": {
+      "post": {
+        "description": "Tools-only MCP over Streamable HTTP. Returns JSON-RPC 2.0.",
+        "operationId": "mcp_v1_mcp__target__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z][a-z0-9-]{1,47}$",
+              "title": "Target",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "id": {},
+                  "jsonrpc": {
+                    "const": "2.0"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "jsonrpc",
+                  "method"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mcp",
+        "tags": [
+          "MCP"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# Documentation-only addresses. Replace these and supply the verified image digest before rollout.
+tenant: pilot-a
+publicOrigin: https://console.example.org
+hosts: console.example.org,runtime.example.org
+image:
+  repository: registry.example.org/ai/railbind
+  digest: ""
+caSecret: railbind-ca
+admin:
+  gatewaySources:
+    - namespace: gateways
+      podLabels: {app.kubernetes.io/name: management-gateway}
+runtime:
+  gatewaySources:
+    - namespace: gateways
+      podLabels: {app.kubernetes.io/name: maas-gateway}
+    - namespace: gateways
+      podLabels: {app.kubernetes.io/name: mcp-gateway}
+worker:
+  enabled: false
+egress:
+  database:
+    - {cidr: 192.0.2.10/32, port: 5432}
+  endpoints:
+    - {cidr: 192.0.2.20/32, port: 443}
+    - {cidr: 192.0.2.21/32, port: 443}
+    - {cidr: 192.0.2.22/32, port: 443}
+  dns:
+    namespace: kube-system
+    podLabels: {k8s-app: kube-dns}

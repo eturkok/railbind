@@ -1,0 +1,80 @@
+.foot {
+  flex-wrap: wrap;
+}
+textarea.mapping {
+  min-height: 70px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-family: ui-monospace, monospace;
+}
+@media (max-width: 700px) {
+  .table-scroll thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .table-scroll table,
+  .table-scroll tbody {
+    display: block;
+    width: 100%;
+  }
+  .table-scroll tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 24px;
+    gap: 8px 9px;
+    border-top: 1px solid var(--line);
+    padding: 15px 13px;
+  }
+  .table-scroll td {
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border: 0;
+    height: auto;
+    padding: 0;
+    white-space: normal;
+    font-size: 13px;
+  }
+  .table-scroll td:nth-child(2) {
+    grid-row: 1;
+  }
+  .table-scroll td:first-child {
+    grid-row: 2;
+  }
+  .table-scroll td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+  .table-scroll td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 3;
+    justify-content: flex-end;
+  }
+  .table-scroll td:nth-child(5) {
+    grid-row: 3;
+  }
+  .table-scroll td:nth-child(6) {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: flex-end;
+  }
+  .table-scroll td:last-child {
+    grid-row: 1/4;
+    grid-column: 3;
+    width: auto;
+    justify-content: center;
+  }
+  .target-cell strong {
+    overflow-wrap: anywhere;
+  }
+  .target-cell .iconbox {
+    display: none;
+  }
+  .table-scroll td .badge {
+    font-size: 12px;
+  }
+}

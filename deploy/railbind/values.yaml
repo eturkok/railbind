@@ -1,0 +1,50 @@
+tenant: ""
+publicOrigin: ""
+hosts: ""
+image:
+  repository: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+caSecret: ""
+imagePullSecrets: []
+# Use a different Secret for each workload. Never put credentials in values.
+admin:
+  # Match the actual gateway namespace AND pod labels before deployment.
+  gatewaySources:
+    - namespace: gateways
+      podLabels: {app.kubernetes.io/name: management-gateway}
+  enabled: true
+  replicas: 2
+  secret: railbind-admin
+  cpu: 500m
+  memory: 768Mi
+runtime:
+  # Match the actual gateway namespace AND pod labels before deployment.
+  gatewaySources:
+    - namespace: gateways
+      podLabels: {app.kubernetes.io/name: maas-gateway}
+    - namespace: gateways
+      podLabels: {app.kubernetes.io/name: mcp-gateway}
+  enabled: true
+  replicas: 2
+  secret: railbind-runtime
+  cpu: 1000m
+  memory: 1Gi
+worker:
+  enabled: false
+  replicas: 2
+  secret: railbind-worker
+  cpu: 1000m
+  memory: 1Gi
+  tlsSecret: railbind-worker-tls
+# Use a separate migration credential. Enable for schema initialization only.
+migration:
+  enabled: false
+  secret: railbind-migration
+# Per-cluster CIDR and port pairs. Empty lists allow no external destinations.
+egress:
+  database: []
+  endpoints: []
+  dns:
+    namespace: kube-system
+    podLabels: {k8s-app: kube-dns}

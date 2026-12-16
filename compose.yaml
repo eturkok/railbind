@@ -1,0 +1,50 @@
+name: railbind
+x-app: &app
+  image: railbind:0.7.0
+  build: .
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  depends_on:
+    db:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: railbind
+      POSTGRES_DB: railbind
+      POSTGRES_PASSWORD: ${RB_DB_PASSWORD:?Generate the development .env first}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U railbind"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  admin:
+    <<: *app
+    ports: ["127.0.0.1:8080:8080"]
+    env_file:
+      - path: ./.models.env
+        required: false
+    environment:
+      RB_MODE: admin
+      RB_DATABASE: postgresql://railbind:${RB_DB_PASSWORD}@db/railbind
+  runtime:
+    <<: *app
+    ports: ["127.0.0.1:8081:8080"]
+    env_file:
+      - path: ./.models.env
+        required: false
+    environment:
+      RB_MODE: runtime
+      RB_DATABASE: postgresql://railbind:${RB_DB_PASSWORD}@db/railbind
+volumes:
+  data:

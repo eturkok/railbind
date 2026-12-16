@@ -1,0 +1,78 @@
+:root {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Arial,
+    sans-serif;
+  color-scheme: light;
+  --bg: #f1f5fa;
+  --panel: #ffffff;
+  --surface: #f5f8fc;
+  --ink: #102440;
+  --muted: #3f526d;
+  --soft: #50647f;
+  --line: #d4dfed;
+  --hair: #e1e8f1;
+  --input: #8496ac;
+  --primary: #1459cc;
+  --accent: #084caa;
+  --tint: #e8f2ff;
+  --green: #006b50;
+  --red: #ba2942;
+  --purple: #6541b2;
+  --blue: #0755b7;
+  --teal: #006965;
+  --action: #0758bc;
+  --action-hover: #004394;
+  --on-action: #ffffff;
+  --nav: #092a50;
+  --on-nav: #dbeaff;
+  --nav-label: #a9c8eb;
+  --nav-active: #115dbd;
+  --ink1: #155ecc;
+  --ink2: #7544b8;
+  --ink3: #047b71;
+  --ink4: #b45a0d;
+  --ink5: #bd2748;
+  --shadow: 0 2px 4px #20335a04, 0 1px 2px #23396803;
+  --gap: 20px;
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #081326;
+  --panel: #10233d;
+  --surface: #172e4b;
+  --line: #304868;
+  --hair: #273f5c;
+  --input: #7894b4;
+  --ink: #f7fbff;
+  --muted: #cbdaee;
+  --soft: #afc6e1;
+  --primary: #74b5ff;
+  --accent: #98ccff;
+  --tint: #1a385e;
+  --red: #ff99a6;
+  --green: #60e2b8;
+  --blue: #8cc5ff;
+  --teal: #73e4dc;
+  --purple: #d1b8ff;
+  --action: #87c2ff;
+  --action-hover: #afd8ff;
+  --on-action: #071e3d;
+  --nav: #06172e;
+  --on-nav: #deecff;
+  --nav-label: #aec9ea;
+  --nav-active: #1458ab;
+  --ink1: #72b9ff;
+  --ink2: #c69aff;
+  --ink3: #4bd3c8;
+  --ink4: #ffbc6a;
+  --ink5: #ff93ad;
+}

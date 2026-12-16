@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 460" role="img" aria-labelledby="title desc">
+  <title id="title">One guardrail applied to two routes</title>
+  <desc id="desc">The MaaS gateway calls staff-chat. The MCP gateway calls operations-tools. Both use support version one. RailBind checks input before calling a model or tool, then checks the result before returning it.</desc>
+  <defs>
+    <linearGradient id="bg" x1=".05" y1=".3" x2="1" y2="1">
+      <stop stop-color="#071a36"/><stop offset="1" stop-color="#0c264d"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#1554ae" stop-opacity=".55"/><stop offset="1" stop-color="#1554ae" stop-opacity="0"/></radialGradient>
+    <linearGradient id="panel" x1="0" x2=".9" y2="1"><stop stop-color="#123770"/><stop offset="1" stop-color="#0d2551"/></linearGradient>
+    <pattern id="dot" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#8cbcff" opacity=".15"/></pattern>
+    <g id="gateway" stroke="#8dbdff" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="-14" y="-14" width="28" height="10" rx="3"/><rect x="-14" y="4" width="28" height="10" rx="3"/>
+      <path d="M-8-9h2M-8 9h2"/>
+    </g>
+    <g id="shield" stroke="#9fdfff" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M0-17l14 6v9c0 9-6 14-14 19-8-5-14-10-14-19v-9Z"/><path d="m-6-1 4 5 8-9"/>
+    </g>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#f2f8ff }
+      .tag { font-weight:700; font-size:15px; letter-spacing:2.2px; fill:#9bbbe5 }
+      .title { font-size:23px; font-weight:650 }
+      .mono { font-family: "SFMono-Regular",Consolas,monospace; font-size:18px; fill:#b3cced }
+      .sub { font-size:18px; fill:#bfd3ec }
+      .box { fill:#102a51; stroke:#32547e; stroke-width:1.5 }
+    </style>
+  </defs>
+  <rect width="1160" height="460" rx="25" fill="url(#bg)"/>
+  <rect width="1160" height="460" rx="25" fill="url(#dot)"/>
+  <ellipse cx="580" cy="210" rx="460" ry="210" fill="url(#glow)"/>
+  <text class="tag" x="44" y="55">GATEWAYS</text>
+  <text class="tag" x="580" y="55" text-anchor="middle" style="fill:#9fdaff">RAILBIND</text>
+  <text class="tag" x="844" y="55">DESTINATIONS</text>
+  <g stroke-width="3" fill="none">
+    <path d="M316 132h69M775 132h69M316 286h69M775 286h69" stroke="#72ddff"/>
+    <path d="M385 165h-69M844 165h-69M385 319h-69M844 319h-69" stroke="#83e6c5"/>
+  </g>
+  <g fill="#72ddff">
+    <path d="M373 125l12 7-12 7Z M832 125l12 7-12 7Z M373 279l12 7-12 7Z M832 279l12 7-12 7Z M79 403l12 7-12 7Z"/>
+  </g>
+  <g fill="#83e6c5">
+    <path d="M328 158l-12 7 12 7Z M787 158l-12 7 12 7Z M328 312l-12 7 12 7Z M787 312l-12 7 12 7Z M225 403l-12 7 12 7Z"/>
+  </g>
+  <g class="box">
+    <rect x="44" y="88" width="272" height="122" rx="16"/><rect x="44" y="242" width="272" height="122" rx="16"/>
+    <rect x="844" y="88" width="272" height="122" rx="16"/><rect x="844" y="242" width="272" height="122" rx="16"/>
+  </g>
+  <use href="#gateway" x="81" y="148"/><use href="#gateway" x="81" y="302"/>
+  <text class="title" x="116" y="140">MaaS gateway</text>
+  <text class="mono" x="116" y="174">staff-chat</text>
+  <text class="title" x="116" y="294">MCP gateway</text>
+  <text class="mono" x="116" y="328">operations-tools</text>
+  <g fill="none" stroke="#8dbdff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M866 137q0-5 5-5h23q5 0 5 5v15q0 5-5 5h-12l-9 8v-8h-2q-5 0-5-5ZM875 143h15m-15 7h9"/>
+    <path d="m874 294-9 9 9 9m18-18 9 9-9 9m-6-24-6 30"/>
+  </g>
+  <text class="title" x="920" y="140">Chat model</text>
+  <text class="sub" x="920" y="174">Text completion</text>
+  <text class="title" x="920" y="294">MCP server</text>
+  <text class="sub" x="920" y="328">Tool execution</text>
+  <rect x="385" y="88" width="390" height="276" rx="20" fill="url(#panel)" stroke="#548ce0" stroke-width="1.7"/>
+  <use href="#shield" x="426" y="132"/>
+  <text class="title" x="459" y="140" style="font-size:27px">support<tspan fill="#89c7ff">@1</tspan></text>
+  <text class="sub" x="414" y="182">Two routes · One pinned version</text>
+  <path d="M413 205h334" stroke="#365888"/>
+  <g font-size="19" font-weight="600">
+    <circle cx="425" cy="237" r="5.5" fill="#72ddff"/><text x="445" y="244">Check the input</text>
+    <circle cx="425" cy="282" r="5.5" fill="#83e6c5"/><text x="445" y="289">Check the result</text>
+    <circle cx="425" cy="327" r="5.5" fill="#b4b9ff"/><text x="445" y="334">Record the decision</text>
+  </g>
+  <path d="M44 410h44" stroke-width="3" stroke="#72ddff"/>
+  <text x="105" y="417" class="sub">Request</text>
+  <path d="M258 410h-44" stroke-width="3" stroke="#83e6c5"/>
+  <text x="274" y="417" class="sub">Response</text>
+  <text x="1116" y="417" text-anchor="end" class="sub">Identity and access stay at the gateways.</text>
+</svg>

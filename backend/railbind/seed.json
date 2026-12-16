@@ -1,0 +1,206 @@
+{
+  "revision": 1,
+  "models": [
+    {
+      "id": "guardian-demo",
+      "name": "Guardian Demo",
+      "role": "Guardian",
+      "profile": "local",
+      "model": "rule-guard-tr",
+      "url": "",
+      "timeout": 3000,
+      "builtin": true
+    },
+    {
+      "id": "assistant-demo",
+      "name": "Asistan Demo",
+      "role": "Guarded",
+      "profile": "local",
+      "model": "chat-demo-tr",
+      "url": "",
+      "timeout": 10000,
+      "builtin": true
+    },
+    {
+      "id": "embedding-demo",
+      "name": "Vektör Demo",
+      "role": "Embedding",
+      "profile": "local",
+      "model": "vector-demo",
+      "url": "",
+      "timeout": 5000,
+      "builtin": true
+    }
+  ],
+  "policies": [
+    {
+      "id": "base@1",
+      "name": "Temel koruma",
+      "rules": [
+        {
+          "code": "INJECTION",
+          "stage": "input",
+          "action": "block"
+        },
+        {
+          "code": "EMAIL_FOUND",
+          "stage": "input",
+          "action": "block"
+        },
+        {
+          "code": "EMAIL_FOUND",
+          "stage": "output",
+          "action": "block"
+        },
+        {
+          "code": "SECRET_FOUND",
+          "stage": "output",
+          "action": "block"
+        }
+      ],
+      "builtin": true
+    },
+    {
+      "id": "document@1",
+      "name": "Belge güvencesi",
+      "rules": [
+        {
+          "code": "INJECTION",
+          "stage": "context",
+          "action": "block"
+        },
+        {
+          "code": "SOURCE_REQUIRED",
+          "stage": "context",
+          "action": "block"
+        },
+        {
+          "code": "UNSUPPORTED_ANSWER",
+          "stage": "output",
+          "action": "block"
+        }
+      ],
+      "builtin": true
+    },
+    {
+      "id": "privacy@1",
+      "name": "Veri gizliliği",
+      "rules": [
+        {
+          "code": "EMAIL_FOUND",
+          "stage": "input",
+          "action": "block"
+        },
+        {
+          "code": "EMAIL_FOUND",
+          "stage": "output",
+          "action": "block"
+        }
+      ],
+      "builtin": true
+    }
+  ],
+  "targets": [
+    {
+      "id": "staff-chat",
+      "name": "Çalışan asistanı",
+      "mode": "MaaS",
+      "active": {
+        "policies": [
+          "base@1"
+        ],
+        "guardian": "guardian-demo",
+        "guarded": "assistant-demo"
+      },
+      "history": [],
+      "builtin": true
+    },
+    {
+      "id": "procedure-search",
+      "name": "Prosedür arama",
+      "mode": "Proxy",
+      "active": {
+        "policies": [
+          "base@1",
+          "document@1"
+        ],
+        "guardian": "guardian-demo",
+        "guarded": "assistant-demo"
+      },
+      "history": [],
+      "builtin": true
+    },
+    {
+      "id": "local-app",
+      "name": "Yerel uygulama",
+      "mode": "Karar API’si",
+      "active": {
+        "policies": [
+          "privacy@1"
+        ],
+        "guardian": "guardian-demo",
+        "guarded": "assistant-demo"
+      },
+      "history": [],
+      "builtin": true
+    },
+    {
+      "id": "operations-tools",
+      "name": "Operations tools",
+      "mode": "MCP",
+      "builtin": true,
+      "active": {
+        "policies": [
+          "base@1"
+        ],
+        "guardian": "guardian-demo",
+        "guarded": "mcp-demo",
+        "tool_guardrails": {}
+      },
+      "history": []
+    }
+  ],
+  "changes": [],
+  "mcp_servers": [
+    {
+      "id": "mcp-demo",
+      "name": "Operations MCP",
+      "profile": "local",
+      "protocol": "2026-07-28",
+      "url": "",
+      "timeout": 10000,
+      "tools": [
+        {
+          "name": "search_documents",
+          "description": "Search a fictional document index.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "name": "get_status",
+          "description": "Read a fictional request status.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "reference": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reference"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
