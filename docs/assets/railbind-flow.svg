@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 460" role="img" aria-labelledby="title desc">
   <title id="title">One guardrail applied to two routes</title>
-  <desc id="desc">The MaaS gateway calls staff-chat. The MCP gateway calls operations-tools. Both use support version one. RailBind checks input before calling a model or tool, then checks the result before returning it.</desc>
+  <desc id="desc">The AI Gateway routes requests to staff-chat. The MCP Gateway routes tool calls to operations-tools. Both use support version one. RailBind checks input before calling a model or tool, then checks the result before returning it.</desc>
   <defs>
     <linearGradient id="bg" x1=".05" y1=".3" x2="1" y2="1">
       <stop stop-color="#071a36"/><stop offset="1" stop-color="#0c264d"/>
@@ -45,9 +45,9 @@
     <rect x="844" y="88" width="272" height="122" rx="16"/><rect x="844" y="242" width="272" height="122" rx="16"/>
   </g>
   <use href="#gateway" x="81" y="148"/><use href="#gateway" x="81" y="302"/>
-  <text class="title" x="116" y="140">MaaS gateway</text>
+  <text class="title" x="116" y="140">AI Gateway</text>
   <text class="mono" x="116" y="174">staff-chat</text>
-  <text class="title" x="116" y="294">MCP gateway</text>
+  <text class="title" x="116" y="294">MCP Gateway</text>
   <text class="mono" x="116" y="328">operations-tools</text>
   <g fill="none" stroke="#8dbdff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M866 137q0-5 5-5h23q5 0 5 5v15q0 5-5 5h-12l-9 8v-8h-2q-5 0-5-5ZM875 143h15m-15 7h9"/>

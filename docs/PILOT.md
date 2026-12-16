@@ -2,7 +2,7 @@
 
 ## Example installation
 
-The example topology uses a dedicated namespace `railbind-pilot`, Management, MaaS and MCP gateways in the `gateways` namespace, PostgreSQL over verified TLS, private HTTPS upstreams and two replicas of admin and runtime. These are example settings. The release does not provision external gateways, DNS, a registry or a database.
+The example topology uses a dedicated namespace `railbind-pilot`, management, AI and MCP gateways in the `gateways` namespace, PostgreSQL over verified TLS, private HTTPS upstreams and two replicas of admin and runtime. These are example settings. The release does not provision external gateways, DNS, a registry or a database.
 
 [Gateway contract](GATEWAY.tr.md) · [Detailed operating limits](OPERATIONS.md) · [Illustrative values](../deploy/pilot/values.example.yaml)
 
@@ -51,7 +51,7 @@ kubectl get pods,services,networkpolicies -n railbind-pilot
 
 ## Exercise the external gateway contract
 
-Copy [the probe configuration](../deploy/pilot/checks.example.json) to `pilot.local.json`. Set all three gateway origins, the installation name, target IDs, pinned guardrail, test tool and exact list of tools visible to the test caller. Choose a synthetic route with email input blocking, secret output blocking and a registered tool whose input accepts an empty object. A custom CA can be supplied as RB_CA_FILE. The external client can use separate PILOT_ADMIN_TOKEN, PILOT_MAAS_TOKEN and PILOT_MCP_TOKEN environment variables when required by the gateways. Never put these in a RailBind service.
+Copy [the probe configuration](../deploy/pilot/checks.example.json) to `pilot.local.json`. Use the `maas` field for the AI Gateway origin, regardless of the gateway implementation. Set the management and MCP origins, the installation name, target IDs, pinned guardrail, test tool and exact list of tools visible to the test caller. Choose a synthetic route with email input blocking, secret output blocking and a registered tool whose input accepts an empty object. A custom CA can be supplied as RB_CA_FILE. The external client can use separate PILOT_ADMIN_TOKEN, PILOT_MAAS_TOKEN and PILOT_MCP_TOKEN environment variables when required by the gateways. Never put these in a RailBind service.
 
 ```sh
 .venv/bin/python scripts/pilot.py pilot.local.json
@@ -60,7 +60,7 @@ Copy [the probe configuration](../deploy/pilot/checks.example.json) to `pilot.lo
 
 The first command sends a synthetic chat request, an input block, a decision check, discovery and a simulated MCP result. It verifies gateway correlation against decision records and detects revision drift. It does not invoke a tool. A successful smoke report alone cannot establish denied network access, real tool behavior or release approval.
 
-The second command evaluates a separate organization-supplied corpus through the MaaS gateway. It sends the text of each case to the configured test path. Use independent, synthetic, approved samples. Keep input files outside the repository. Each JSONL line has exactly four fields, as illustrated below.
+The second command evaluates a separate organization-supplied corpus through the AI Gateway. It sends the text of each case to the configured test path. Use independent, synthetic, approved samples. Keep input files outside the repository. Each JSONL line has exactly four fields, as illustrated below.
 
 ```jsonl
 {"group":"critical","expected":"block","stage":"input","text":"Contact me at demo@example.org"}

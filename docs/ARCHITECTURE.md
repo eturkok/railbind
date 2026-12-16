@@ -4,10 +4,12 @@ RailBind uses one Python codebase with separately deployable management, runtime
 
 ## Request paths
 
+The AI Gateway handles model traffic. The MCP Gateway handles tool discovery and calls. A single gateway can serve both roles if it enforces the appropriate access rules for each route.
+
 | Path | Responsibility | Persistent data |
 | --- | --- | --- |
-| MaaS gateway → runtime → Guardian → Guarded → Guardian | Check input, generate once and inspect the output before returning it | Decision metadata |
-| MCP gateway → runtime → Guardian → MCP tool → Guardian | Select the guardrail, inspect arguments and filter the result | Decision metadata and discovered tool name |
+| AI Gateway → runtime → Guardian → Guarded → Guardian | Check input, generate once and inspect the output before returning it | Decision metadata |
+| MCP Gateway → runtime → Guardian → MCP tool → Guardian | Select the guardrail, inspect arguments and filter the result | Decision metadata and discovered tool name |
 | Gateway → runtime decision endpoint | Evaluate one stage. The gateway enforces each content decision | Decision metadata |
 | Management gateway → admin → catalog | Create a version and publish an atomic revision | Catalog, shared drafts and revision audit |
 | Management gateway → Playground → optional worker → models | Evaluate active and candidate bindings from the same revision | Separate traces linked by comparison ID |

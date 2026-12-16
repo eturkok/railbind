@@ -30,7 +30,7 @@
 
 A support assistant answers a question in chat. A moment later, an MCP tool retrieves the same information from an internal system. **Both responses should follow the same privacy policy.** RailBind lets you bind a single version of that policy to both routes, test it with examples and see exactly which check stopped a request.
 
-![RailBind evaluates staff-chat and operations-tools with support version one. Requests pass through the gateway, RailBind and the destination. Responses return through RailBind.](docs/assets/railbind-flow.svg)
+![RailBind applies support@1 to requests and responses on two routes, from the AI Gateway to a chat model and from the MCP Gateway to an MCP server.](docs/assets/railbind-flow.svg)
 
 ## Why RailBind?
 
@@ -116,8 +116,8 @@ The local Guardian replays exact examples. For free-form interpretation, connect
 
 | Endpoint | Use it when | Enforcement |
 | --- | --- | --- |
-| `POST /v1/chat/completions` | A gateway sends plain-text chat to a protected model | RailBind stops generation or withholds the answer |
-| `POST /v1/mcp/{target}` | An MCP gateway forwards discovery and tool calls | RailBind checks calls and results. The gateway filters visibility and grants tool access |
+| `POST /v1/chat/completions` | An AI Gateway sends plain-text chat to a protected model | RailBind stops generation or withholds the answer |
+| `POST /v1/mcp/{target}` | An MCP Gateway forwards discovery and tool calls | RailBind checks calls and results. The gateway filters visibility and grants tool access |
 | `POST /v1/evaluate` | The gateway owns the model call | The gateway submits each stage and enforces the returned decision |
 | `POST /api/action` | A management gateway applies a versioned catalog change | A stale revision returns 409. The running request retains its original snapshot |
 

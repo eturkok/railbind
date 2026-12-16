@@ -5,7 +5,7 @@
 
 <p align="center"><a href="https://github.com/eturkok/railbind/releases/latest">Son sürüm</a> · <a href="https://github.com/eturkok/railbind/releases/latest/download/RailBind_Demo.html">Çevrimdışı demo</a> · <a href="docs/RELEASING.md">İmza doğrulama</a> · <a href="LICENSE">Apache 2.0</a></p>
 
-![İki rotada aynı guardrail ile girdi ve çıktı denetimi](docs/assets/railbind-flow.svg)
+![RailBind, AI Gateway ile sohbet modeli ve MCP Gateway ile MCP sunucusu arasındaki istek ve yanıtları aynı support@1 guardrail’iyle denetler.](docs/assets/railbind-flow.svg)
 
 Kimlik doğrulama, yetkilendirme, kota, kullanıcı ve araç izinleri ile gerekli onaylar gateway’lerde yürütülür. Yönetim ekranı da kendi gateway’i arkasında çalışır. RailBind kullanıcı hesabı veya erişim anahtarı yönetmez. Yalnızca içerik ve guardrail kararlarını uygular.
 
