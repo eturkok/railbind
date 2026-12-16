@@ -41,7 +41,7 @@ class Arguments(Strict):
         try:
             if not isinstance(decode(self.arguments), dict):
                 raise ValueError
-        except (RecursionError, OverflowError, ValueError):
+        except (RecursionError, OverflowError, ValueError, UnicodeError):
             raise ValueError("expected unambiguous object arguments") from None
         return self
 

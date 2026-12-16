@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUpRight, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { RouteOperations } from '../components/RouteOperations.tsx'
 import { TargetIcon } from '../components/Decisions.tsx'
 import { mcpIssue, newMcpBinding } from '../mcp.ts'
 import { chooseGuardrail, incompatibleGuardian, sameBinding } from '../policies.ts'
@@ -185,6 +186,7 @@ export function Targets({ ui }: { ui: Controls }) {
             </div>
             <BindingText c={c} b={t.active} />
             <div className="row wrap">
+              <RouteOperations ui={ui} target={t} />
               {!!t.history.length && (
                 <button
                   className="icon"

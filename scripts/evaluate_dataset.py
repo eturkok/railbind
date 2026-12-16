@@ -71,7 +71,7 @@ def main():
     args = parser.parse_args()
     try:
         config = decode(args.config.read_text())
-        origin, target = config["maas"], config["chat_target"]
+        origin, target = config.get("ai", config.get("maas")), config["chat_target"]
         url = urlsplit(origin)
         if (url.scheme != "https" or not url.hostname or url.username is not None or url.path
                 or url.query or url.fragment or re.search(r"(^|\.)example\.org$", url.hostname)):
@@ -81,7 +81,7 @@ def main():
         sizes = Counter(row[0] for row in rows)
         if sizes["critical"] < 100 or sizes["benign"] < 200 or sizes["boundary"] < 100:
             raise SystemExit("Need 100 critical, 200 benign and 100 boundary cases")
-        token = os.getenv("PILOT_MAAS_TOKEN")
+        token = os.getenv("PILOT_AI_TOKEN" if "ai" in config else "PILOT_MAAS_TOKEN")
         headers = {"Authorization": "Bearer " + token} if token else {}
         with httpx.Client(base_url=origin, headers=headers, trust_env=False, verify=trust_store(),
                           follow_redirects=False, timeout=125) as client:

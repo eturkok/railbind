@@ -238,6 +238,8 @@ function trial(c: Catalog, t: Attempt): Result[] {
 }
 
 function apply(c: Catalog, cmd: Change): string {
+  if (cmd.kind === 'route_status' || cmd.kind === 'archive' ||
+      cmd.kind === 'shadow' || cmd.kind === 'refresh_mcp') return invalid('SERVER_ERROR')
   if (cmd.kind === 'mcp') return invalid('MCP_UNAVAILABLE')
   if (cmd.kind === 'model') {
     checkProfile(cmd.model)

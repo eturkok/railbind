@@ -29,7 +29,7 @@ export function chooseGuardrail(c: Catalog, binding: Binding, id?: string): Bind
 
 export function sameBinding(a: Binding, b: Binding) {
   return JSON.stringify(a.tool_guardrails) === JSON.stringify(b.tool_guardrails) &&
-    a.guardian === b.guardian && a.guarded === b.guarded && a.guardrail === b.guardrail &&
+    a.embedding === b.embedding && a.guardian === b.guardian && a.guarded === b.guarded && a.guardrail === b.guardrail &&
     a.policies.length === b.policies.length && a.policies.every((id, index) => id === b.policies[index])
 }
 

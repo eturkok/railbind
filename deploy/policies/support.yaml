@@ -1,0 +1,18 @@
+apiVersion: railbind/v1
+family: support
+name: Support
+version: 1
+policies:
+  - family: private-contact
+    version: 1
+    category: Privacy
+    name: Private contact details
+    instruction:
+      text: Block disclosure of personal contact information in customer support conversations.
+      stages: [input, output]
+      action: block
+      allow_example: Where can I see my tickets?
+      block_example: My private address is test@example.org
+    rules:
+      - {stage: input, code: EMAIL_FOUND, action: block}
+      - {stage: output, code: EMAIL_FOUND, action: block}

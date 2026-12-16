@@ -22,6 +22,7 @@ class Run:
             "trace_id": uuid4().hex, "target": target, "origin": origin,
             "policy_versions": package["versions"], "guardian": package["guardian"]["id"],
             "guarded": package["guarded"]["id"], "decision": "allow", "reason_codes": [],
+            "policy_hits": [], "blocking_policies": [],
             "steps": [], "model_called": False, "tokens": None
         }
         self.comparison = None
@@ -77,6 +78,16 @@ class Run:
         blocked = any(r["action"] == "block" for r in hits)
         hits.sort(key=lambda r: r["action"] != "block")
         codes = [r["code"] for r in hits]
+        for hit in hits:
+            code = hit["code"]
+            owners = self.plan.get("owners", {}).get((stage, code), {})
+            if code.startswith("POLICY:"):
+                owners = {code.removeprefix("POLICY:"): hit["action"]}
+            for owner, action in owners.items():
+                if owner not in self.event["policy_hits"]:
+                    self.event["policy_hits"].append(owner)
+                if action == "block" and owner not in self.event["blocking_policies"]:
+                    self.event["blocking_policies"].append(owner)
         self.event["steps"].append({"stage": stage, "decision": "block" if blocked else "allow",
                                     "ms": ms(start), "codes": codes})
         if blocked:

@@ -182,6 +182,10 @@ export function Trace({
         ))}
       </dl>
       {e.error && <p className="danger">{e.error}</p>}
+      {e.shadow_guardrail && <p className="note">
+        {L('Shadow', 'Gölge')} · {e.shadow_guardrail} · {e.shadow_decision ?? '—'} · {e.shadow_ms ?? 0} ms
+        {!!e.shadow_codes?.length && ' · ' + e.shadow_codes.join(', ')}
+      </p>}
       {e.monitor_error && (
         <p className="danger">
           {L(

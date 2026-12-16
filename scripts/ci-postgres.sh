@@ -9,6 +9,7 @@ test -x "$bin"
 export PATH="$(dirname "$bin"):$PATH"
 dir="$(mktemp -d)"
 cleanup() {
+  pg_ctl -D "$dir/rebuilt" -m immediate stop >/dev/null 2>&1 || true
   pg_ctl -D "$dir/standby" -m immediate stop >/dev/null 2>&1 || true
   pg_ctl -D "$dir/db" -m immediate stop >/dev/null 2>&1 || true
   rm -rf -- "$dir"

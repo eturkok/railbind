@@ -51,7 +51,7 @@ kubectl get pods,services,networkpolicies -n railbind-pilot
 
 ## Exercise the external gateway contract
 
-Copy [the probe configuration](../deploy/pilot/checks.example.json) to `pilot.local.json`. Use the `maas` field for the AI Gateway origin, regardless of the gateway implementation. Set the management and MCP origins, the installation name, target IDs, pinned guardrail, test tool and exact list of tools visible to the test caller. Choose a synthetic route with email input blocking, secret output blocking and a registered tool whose input accepts an empty object. A custom CA can be supplied as RB_CA_FILE. The external client can use separate PILOT_ADMIN_TOKEN, PILOT_MAAS_TOKEN and PILOT_MCP_TOKEN environment variables when required by the gateways. Never put these in a RailBind service.
+Copy [the probe configuration](../deploy/pilot/checks.example.json) to `pilot.local.json`. Use the `ai` field for the AI Gateway origin, regardless of the gateway implementation. Set the management and MCP origins, the installation name, target IDs, pinned guardrail, test tool and exact list of tools visible to the test caller. Choose a synthetic route with email input blocking, secret output blocking and a registered tool whose input accepts an empty object. A custom CA can be supplied as RB_CA_FILE. The external client can use separate PILOT_ADMIN_TOKEN, PILOT_AI_TOKEN and PILOT_MCP_TOKEN environment variables when required by the gateways. Never put these in a RailBind service.
 
 ```sh
 .venv/bin/python scripts/pilot.py pilot.local.json

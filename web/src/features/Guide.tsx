@@ -20,8 +20,8 @@ export function Guide() {
       '/v1/chat/completions',
       L('Chat proxy', 'Sohbet proxy’si'),
       L(
-        'Use the target ID as the model. Only complete text responses are supported.',
-        'Model alanına hedef kimliğini yazın. Yalnızca tam metin yanıtları desteklenir.',
+        'Use the target ID as the model. SSE starts after the full output passes checks and audit.',
+        'Model alanına hedef kimliğini yazın. SSE, tüm yanıt denetlenip karar kaydedildikten sonra başlar.',
       ),
       { model: 'staff-chat', messages: [{ role: 'user', content: L('Hello', 'Merhaba') }], stream: false },
     ],

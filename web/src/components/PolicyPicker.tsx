@@ -12,6 +12,7 @@ export function PolicyPicker({ catalog, ids, change }: {
   const [query, search] = useState('')
   const groups = new Map<string, Policy[]>()
   for (const p of catalog.policies) {
+    if (p.archived) continue
     const key = family(p.id)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(p)

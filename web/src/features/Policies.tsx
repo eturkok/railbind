@@ -297,6 +297,7 @@ export function Policies({ ui }: { ui: Controls }) {
                   <span className="tag blue">v{p.id.split('@')[1]}</span>
                 </div>
                 <p>
+                  {p.archived && <span className="tag">{L('Archived', 'Arşivlendi')}</span>}
                   {categoryOf(p)} · 
                   {targets.length
                     ? targets.length +
@@ -308,13 +309,17 @@ export function Policies({ ui }: { ui: Controls }) {
                 <div className="actions wrap">
                   <button
                     className="link"
-                    disabled={!c.targets.length}
+                    disabled={p.archived || !c.targets.length}
                     onClick={() => ui.lab(targets[0]?.id ?? c.targets[0].id, p.id)}
                   >
                     <FlaskConical />
                     {L('Test', 'Test et')}
                   </button>
-                  <button onClick={() => compose(p.id)}>
+                  {ui.session.mode !== 'offline' && <button disabled={ui.busy}
+                    onClick={() => ui.save({kind:'archive', policy:p.id, archived:!p.archived})}>
+                    {p.archived ? L('Restore', 'Geri yükle') : L('Archive', 'Arşivle')}
+                  </button>}
+                  <button disabled={p.archived} onClick={() => compose(p.id)}>
                     {L('Create guardrail', 'Guardrail oluştur')}
                   </button>
                   <button onClick={() => set(p)}>

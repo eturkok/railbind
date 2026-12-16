@@ -7,8 +7,9 @@ from fastapi import APIRouter
 from starlette.concurrency import run_in_threadpool
 
 from . import documents, mcp_client, models
-from .catalog import find
-from .contracts import Action, Draft, DraftRef, Fault, Trial
+from .bundles import export_bundle, plan_id, signature
+from .catalog import find, publish
+from .contracts import Action, Promote, Draft, DraftRef, Fault, Trial
 from .playground import run_trial
 from .store import Store
 
@@ -64,6 +65,24 @@ def management_router(store: Store, days: int, mode: str) -> APIRouter:
     @router.post("/mcp/{server_id}/preview")
     async def preview(server_id: str, revision: int):
         return await discover(server_id, revision)
+
+    @router.get("/bundles/{guardrail}")
+    def bundle(guardrail: str):
+        return export_bundle(store.read(), guardrail).model_dump(exclude_none=True)
+
+    @router.post("/bundles/plan")
+    def plan(command: Promote):
+        state = store.read()
+        receipt = plan_id(store.tenant, command)
+        try:
+            updated = publish(state, command, store.production)
+        except Fault as exc:
+            if exc.code != "NO_CHANGE":
+                raise
+            return {"plan": receipt, "revision": state["revision"], "sha256": signature(command.bundle), "changed": False}
+        return {"plan": receipt, "revision": state["revision"], "changed": True,
+                **{k: v for k, v in updated["changes"][0].items()
+                   if k in {"ref", "sha256", "assignments", "new_guardrail", "new_policies"}}}
 
     @router.post("/action")
     async def action(command: Action):

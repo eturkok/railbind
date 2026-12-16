@@ -16,7 +16,14 @@ from railbind.mcp_client import MODERN, PREFIX
 from railbind.tls import trust_store
 from railbind.wire_json import decode
 
-SERVICES = ("admin", "maas", "mcp")
+SERVICES = ("admin", "ai", "mcp")
+
+
+def normalize(config):
+    if "maas" in config and "ai" not in config:
+        config = dict(config)
+        config["ai"] = config.pop("maas")
+    return config
 
 
 class GateFailure(Exception):
@@ -29,8 +36,9 @@ def require(condition, message):
 
 
 def validate(config):
+    config = normalize(config)
     expected = {*SERVICES, "chat_target", "mcp_target", "guardrail", "tool", "visible_tools", "tenant"}
-    require(set(config) == expected, "Check pilot configuration fields")
+    require(set(config) == expected, "Check HTTPS pilot configuration fields")
     for key in SERVICES:
         url = urlsplit(config[key])
         require(url.scheme == "https" and url.hostname and url.username is None and not url.path
@@ -43,6 +51,7 @@ def validate(config):
 
 def run(config, clients):
     """Validate deployment contracts. Emit checks and correlation IDs without bodies or auth material."""
+    config, clients = normalize(config), normalize(clients)
     validate(config)
     receipts = []
 
@@ -69,14 +78,14 @@ def run(config, clients):
     for key in (chat,mcp):
         require(routes[key]["active"].get("guardrail") == config["guardrail"], "Unexpected active guardrail")
     test_text = "Synthetic test test@example.org"
-    evaluation = send("maas", "/v1/evaluate", {"target":chat, "stage":"input", "text":test_text})
+    evaluation = send("ai", "/v1/evaluate", {"target":chat, "stage":"input", "text":test_text})
     require(evaluation["decision"] == "block" and "EMAIL_FOUND" in evaluation["reason_codes"],
             "Email policy did not block")
-    blocked = send("maas", "/v1/chat/completions", {
+    blocked = send("ai", "/v1/chat/completions", {
         "model":chat, "messages":[{"role":"user","content":test_text}]}, 403)
     require(blocked["error"]["code"] == "POLICY_BLOCKED" and "choices" not in blocked,
             "Expected a content block, not a gateway access error")
-    allowed = send("maas", "/v1/chat/completions", {
+    allowed = send("ai", "/v1/chat/completions", {
         "model":chat, "messages":[{"role":"user","content":"Answer with the single word OK."}],
         "max_tokens":64})
     require(allowed["choices"][0]["message"]["content"].strip(), "Missing synthetic response")
@@ -112,7 +121,8 @@ def main():
     parser.add_argument("config", type=Path)
     args = parser.parse_args()
     try:
-        config = decode(args.config.read_text())
+        raw_config = decode(args.config.read_text())
+        config = normalize(raw_config)
         validate(config)
         with ExitStack() as stack:
             clients = {}
@@ -121,6 +131,8 @@ def main():
                 require(hostname != "example.org" and not hostname.endswith(".example.org"),
                         "Configure actual pilot gateway origins first")
                 token = os.getenv("PILOT_" + service.upper() + "_TOKEN")
+                if service == "ai" and not token and "maas" in raw_config:
+                    token = os.getenv("PILOT_MAAS_TOKEN")
                 headers = {"Authorization":"Bearer " + token} if token else {}
                 clients[service] = stack.enter_context(httpx.Client(
                     base_url=config[service], headers=headers, verify=trust_store(),

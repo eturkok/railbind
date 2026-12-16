@@ -35,8 +35,8 @@ groups:
         annotations:
           summary: "Requests are waiting for a database session. Check the connection budget and WAN latency."
       - alert: RailBindSaturated
-        expr: sum by (namespace,railbind,site) (rate(railbind_requests_total{status="4xx",route="other"}[5m])) > 5
+        expr: sum by (namespace,railbind,site) (rate(railbind_overloads_total[5m])) > 0
         for: 5m
         labels: {severity: warning}
         annotations:
-          summary: "Investigate rejected or unmatched traffic at the gateway."
+          summary: "The concurrency limit is rejecting requests. Check upstream latency and runtime capacity."

@@ -12,6 +12,7 @@ import { clock, date, labels, number } from '../domain.ts'
 import { L, percent } from '../i18n.ts'
 import { HOUR, type Metrics } from '../metrics.ts'
 import { Empty, Head, IconBox, Select } from '../ui.tsx'
+import { Impact } from '../components/Impact.tsx'
 import { Period, Table } from '../components/Decisions.tsx'
 import type { Data } from '../metrics.ts'
 
@@ -412,6 +413,7 @@ export function Dashboard({
         />
         <Donut stats={stats} filter={(r) => logs(target, r)} />
       </div>
+      <Impact rows={rows} />
       <section className="panel results">
         <div className="section-head between">
           <h2>{L('Recent decisions', 'Son kararlar')}</h2>

@@ -217,6 +217,38 @@
         "title": "AddTarget",
         "type": "object"
       },
+      "Archive": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "archive",
+            "title": "Kind",
+            "type": "string"
+          },
+          "policy": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}@[1-9][0-9]{0,9}$",
+            "title": "Policy",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "policy",
+          "archived"
+        ],
+        "title": "Archive",
+        "type": "object"
+      },
       "Arguments": {
         "additionalProperties": false,
         "properties": {
@@ -376,6 +408,51 @@
           "guarded"
         ],
         "title": "Binding",
+        "type": "object"
+      },
+      "Bundle": {
+        "additionalProperties": false,
+        "properties": {
+          "apiVersion": {
+            "const": "railbind/v1",
+            "title": "Apiversion",
+            "type": "string"
+          },
+          "family": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Family",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/PortablePolicy"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Policies",
+            "type": "array"
+          },
+          "version": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "family",
+          "version",
+          "name",
+          "policies"
+        ],
+        "title": "Bundle",
         "type": "object"
       },
       "Call": {
@@ -896,6 +973,60 @@
         "title": "Message",
         "type": "object"
       },
+      "PortablePolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "default": "General",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Category",
+            "type": "string"
+          },
+          "family": {
+            "pattern": "^[a-z][a-z0-9-]{1,47}$",
+            "title": "Family",
+            "type": "string"
+          },
+          "instruction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Instruction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "maxItems": 11,
+            "title": "Rules",
+            "type": "array"
+          },
+          "version": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "family",
+          "name",
+          "version"
+        ],
+        "title": "PortablePolicy",
+        "type": "object"
+      },
       "Profile": {
         "additionalProperties": false,
         "properties": {
@@ -1020,6 +1151,40 @@
           "timeout"
         ],
         "title": "Profile",
+        "type": "object"
+      },
+      "Promote": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle": {
+            "$ref": "#/components/schemas/Bundle"
+          },
+          "kind": {
+            "const": "promote",
+            "title": "Kind",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "targets": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9-]{1,47}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "kind",
+          "bundle"
+        ],
+        "title": "Promote",
         "type": "object"
       },
       "Proposal": {
@@ -1461,12 +1626,14 @@
               "schema": {
                 "discriminator": {
                   "mapping": {
+                    "archive": "#/components/schemas/Archive",
                     "batch": "#/components/schemas/Batch",
                     "bind": "#/components/schemas/Bind",
                     "guardrail": "#/components/schemas/AddGuardrail",
                     "mcp": "#/components/schemas/AddMcp",
                     "model": "#/components/schemas/AddModel",
                     "policy": "#/components/schemas/AddPolicy",
+                    "promote": "#/components/schemas/Promote",
                     "refresh_mcp": "#/components/schemas/RefreshMcp",
                     "rollback": "#/components/schemas/Rollback",
                     "route_status": "#/components/schemas/RouteStatus",
@@ -1476,6 +1643,12 @@
                   "propertyName": "kind"
                 },
                 "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Promote"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Archive"
+                  },
                   {
                     "$ref": "#/components/schemas/Shadow"
                   },
@@ -1537,6 +1710,85 @@
           }
         },
         "summary": "Action",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/bundles/plan": {
+      "post": {
+        "operationId": "plan_api_bundles_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Promote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan",
+        "tags": [
+          "Management"
+        ]
+      }
+    },
+    "/api/bundles/{guardrail}": {
+      "get": {
+        "operationId": "bundle_api_bundles__guardrail__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guardrail",
+            "required": true,
+            "schema": {
+              "title": "Guardrail",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bundle",
         "tags": [
           "Management"
         ]

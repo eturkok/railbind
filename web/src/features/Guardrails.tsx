@@ -66,6 +66,9 @@ export function Guardrails({ ui }: { ui: Controls }) {
                   onClick={() => ui.lab(targets[0]?.id ?? c.targets[0].id, undefined, g.id)}>
                   <FlaskConical />{L('Test', 'Test et')}
                 </button>
+                {ui.session.mode !== 'offline' && <a download={g.id+'.json'} href={'/api/bundles/'+g.id}>
+                  {L('Export JSON', 'JSON indir')}
+                </a>}
                 <button onClick={() => edit(g)}>
                   <Plus />{L('New version', 'Yeni sürüm')}
                 </button>

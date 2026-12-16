@@ -74,6 +74,16 @@ export function BindingEditor({
           change={(guarded) => change({ ...b, guarded })}
         />}
       </div>
+      {!b.tool_guardrails && (b.embedding || c.models.some(m => m.profile === 'embedding')) && <label>
+        {L('Runtime document retrieval', 'Canlı belge sorgulama')}
+        <Select label={L('Embedding model', 'Vektör modeli')} value={b.embedding ?? ''}
+          onChange={id => change({...b, embedding: id || undefined})}>
+          <option value="">{L('Disabled', 'Kapalı')}</option>
+          {c.models.filter(m => m.profile === 'embedding').map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </Select>
+        {b.embedding && <span className="help">{L('Requires a scanning worker and a blocking missing-source rule.',
+          'Tarama servisi ve eksik kaynağı engelleyen bir kural gerekir.')}</span>}
+      </label>}
       {!!c.guardrails?.length && <label>{b.tool_guardrails ? L('Default guardrail', 'Varsayılan guardrail') : 'Guardrail'}
         <Select label="Guardrail" value={b.guardrail ?? ''}
           onChange={id => change(chooseGuardrail(c, b, id))}>

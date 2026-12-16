@@ -91,6 +91,13 @@ async function main() {
         await nav(name)
         await heading(name)
         await expectFit()
+        if (name === 'Targets') {
+          await button('Traffic').click()
+          await dialog.getByRole('heading', { name: 'Shadow comparison' }).waitFor()
+          await expectFit()
+          await dialog.getByRole('button', { name: 'Cancel' }).click()
+          await dialog.waitFor({ state: 'hidden' })
+        }
       }
       await nav('Playground')
       await page.getByRole('combobox', {name:'Target', exact:true}).selectOption('operations-tools')

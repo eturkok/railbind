@@ -19,7 +19,7 @@ def span(name):
 def audit(kind, record):
     keys = ("at", "site", "request_id", "trace_id", "revision", "target", "guardrail",
             "policy_versions", "decision", "origin", "model_called", "tool_called", "kind", "ref",
-            "reason_codes", "error", "shadow_decision", "shadow_guardrail", "ms")
+            "policy_hits", "blocking_policies", "reason_codes", "error", "shadow_decision", "shadow_guardrail", "ms", "sha256", "assignments", "new_policies")
     fields = {key: record[key] for key in keys if key in record}
     # Uvicorn's configured application logger goes to the cluster log collector.
     logging.getLogger("uvicorn.error").info(json.dumps({"event": kind, **fields}, separators=(",", ":")))
@@ -43,6 +43,7 @@ class Telemetry:
                                   registry=registry)
         self.decisions = Counter("railbind_decisions", "Committed decisions.",
                                  ["origin", "decision"], registry=registry)
+        self.overload = Counter("railbind_overloads", "Concurrency limit rejections.", registry=registry)
         self.errors = Counter("railbind_audit_failures", "Failed decision commits.", registry=registry)
         self.shadow = Counter("railbind_shadow", "Candidate outcomes by enforced outcome.",
                               ["decision", "candidate"], registry=registry)

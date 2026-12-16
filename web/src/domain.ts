@@ -11,7 +11,7 @@ export type Instruction = {
   block_example?: string
 }
 export type PolicyContent = { name: string; category?: string; instruction?: Instruction; rules: Rule[] }
-export type Policy = PolicyContent & { id: string; builtin?: boolean }
+export type Policy = PolicyContent & { id: string; archived?: boolean; builtin?: boolean }
 export type Guardrail = { id: string; name: string; policies: string[] }
 export type McpEndpoint = {
   id: string
@@ -24,12 +24,14 @@ export type McpServer = McpEndpoint & {
   profile: 'local' | 'mcp'
   tools: { name: string; description: string; inputSchema: Record<string, unknown> }[]
 }
-export type Binding = { tool_guardrails?: Record<string, string>; guardrail?: string; policies: string[]; guardian: string; guarded: string }
+export type Binding = { embedding?: string; tool_guardrails?: Record<string, string>; guardrail?: string; policies: string[]; guardian: string; guarded: string }
 export type Target = {
   id: string
   builtin?: boolean
   name: string
   mode: string
+  enabled?: boolean
+  shadow?: {guardrail:string; percent:number} | null
   active: Binding
   history: Binding[]
 }
@@ -75,6 +77,12 @@ export type Entry = {
   decision: Verdict
   reason_codes: string[]
   policy_versions: string[]
+  policy_hits?: string[]
+  blocking_policies?: string[]
+  shadow_guardrail?: string
+  shadow_decision?: Verdict
+  shadow_ms?: number
+  shadow_codes?: string[]
   guardrail?: string
   steps: Step[]
   ms: number
@@ -108,6 +116,10 @@ export type Trial = {
 export type Result = { answer: string | null; event: Entry }
 export type Draft = PolicyContent & { family: string; version: number }
 export type Change =
+  | { kind: 'route_status'; target: string; enabled: boolean }
+  | { kind: 'shadow'; target: string; guardrail: string | null; percent: number }
+  | { kind: 'archive'; policy: string; archived: boolean }
+  | { kind: 'refresh_mcp'; server_id: string; expected_sha256: string }
   | { kind: 'mcp'; server: McpEndpoint }
   | { kind: 'batch'; targets: string[]; binding: Binding }
   | { kind: 'bind'; binding: Binding; target: string }
@@ -146,6 +158,11 @@ export const actions: Record<string, string> = words({
   target: ['Target created', 'Hedef oluşturuldu'],
   bind: ['Assignment changed', 'Atama değişti'],
   batch: ['Assignments changed', 'Toplu atama değişti'],
+  promote: ['Guardrail promoted', 'Guardrail aktarıldı'],
+  shadow: ['Shadow comparison changed', 'Gölge karşılaştırması değişti'],
+  archive: ['Policy archive changed', 'Politika arşivi değişti'],
+  route_status: ['Route status changed', 'Rota durumu değişti'],
+  refresh_mcp: ['MCP schema updated', 'MCP şeması güncellendi'],
   rollback: ['Assignment restored', 'Atama geri alındı'],
 })
 const builtins: Record<string, string> = words({

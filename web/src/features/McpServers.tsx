@@ -1,3 +1,4 @@
+import { SchemaRefresh } from '../components/SchemaRefresh.tsx'
 import { Cable, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { identity } from '../components/Identity.tsx'
@@ -73,6 +74,7 @@ export function McpServers({ ui }: { ui: Controls }) {
         </div>
         <p>{server.url || L('Local simulation', 'Yerel simülasyon')} · {server.id}</p>
         <strong>{L('Discovered tools', 'Bulunan araçlar')} · {server.tools.length}</strong>
+        {server.profile === 'mcp' && !offline && <SchemaRefresh server={server} ui={ui} />}
         {server.tools.map(tool => <details key={tool.name}>
           <summary><code>{tool.name}</code></summary>
           <p>{tool.description}</p>

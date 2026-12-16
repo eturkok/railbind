@@ -272,7 +272,43 @@ class RefreshMcp(Change):
     _discovered: list[dict] = PrivateAttr(default_factory=list)
 
 
-Action = Annotated[Shadow | RouteStatus | RefreshMcp | AddPolicy | AddGuardrail | AddMcp | AddTarget | AddModel | Bind | Rollback | Batch, Field(discriminator="kind")]
+class Archive(Change):
+    kind: Literal["archive"]
+    policy: Version
+    archived: bool
+
+
+class PortablePolicy(PolicySpec):
+    version: int = Field(ge=1, le=2147483647)
+
+
+class Bundle(Strict):
+    apiVersion: Literal["railbind/v1"]
+    family: Route
+    version: int = Field(ge=1, le=2147483647)
+    name: Name
+    policies: list[PortablePolicy] = Field(min_length=1, max_length=12)
+
+    @model_validator(mode="after")
+    def unique_families(self):
+        if len({p.family for p in self.policies}) != len(self.policies):
+            raise ValueError("conflicting policy versions")
+        return self
+
+
+class Promote(Change):
+    kind: Literal["promote"]
+    bundle: Bundle
+    targets: list[Route] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def unique_routes(self):
+        if len(set(self.targets)) != len(self.targets):
+            raise ValueError("duplicate target")
+        return self
+
+
+Action = Annotated[Promote | Archive | Shadow | RouteStatus | RefreshMcp | AddPolicy | AddGuardrail | AddMcp | AddTarget | AddModel | Bind | Rollback | Batch, Field(discriminator="kind")]
 
 
 class Draft(PolicySpec):

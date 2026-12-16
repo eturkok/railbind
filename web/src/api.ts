@@ -1,6 +1,10 @@
 import { L, words } from './i18n.ts'
 
 const errors: Record<string, string> = words({
+  POLICY_IN_USE: ['Guardrails, targets and rollback history must retain this version.',
+    'Bu sürüm bir guardrail, hedef veya geri alma geçmişinde kullanılıyor.'],
+  POLICY_ARCHIVED: ['Restore the archived version first.', 'Önce arşivlenen sürümü geri yükleyin.'],
+  MCP_SCHEMA_CHANGED: ['The tool schema changed. Preview it again.', 'Araç şeması değişti. Yeniden önizleyin.'],
   GATEWAY_REJECTED: [
     'The gateway rejected the request. Check your gateway session.',
     'Gateway isteği reddetti. Gateway oturumunuzu kontrol edin.',

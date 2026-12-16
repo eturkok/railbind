@@ -25,7 +25,10 @@ def resolve_binding(state, binding):
 def selected_policies(state, refs):
     if len({ref.split("@")[0] for ref in refs}) != len(refs):
         raise Fault("VERSION_CONFLICT")
-    return [find(state["policies"], ref, "UNKNOWN_POLICY") for ref in refs]
+    selected = [find(state["policies"], ref, "UNKNOWN_POLICY") for ref in refs]
+    if any(item.get("archived") for item in selected):
+        raise Fault("POLICY_ARCHIVED", 409)
+    return selected
 
 
 def validate_mode(mode, binding):
@@ -48,7 +51,7 @@ def compile_binding(state, binding):
         if model["role"].lower() != role:
             raise Fault("ROLE_MISMATCH")
         roles[role] = model
-    merged, instructions = {}, []
+    merged, instructions, owners = {}, [], {}
     for policy in selected_policies(state, binding["policies"]):
         if instruction := policy.get("instruction"):
             if roles["guardian"]["profile"] not in {"json-chat", "local"}:
@@ -58,9 +61,10 @@ def compile_binding(state, binding):
             if is_mcp and rule["code"] in ("SOURCE_REQUIRED", "UNSUPPORTED_ANSWER"):
                 raise Fault("MCP_DOCUMENT_RULE")
             key = rule["stage"], rule["code"]
+            owners.setdefault(key, {})[policy["id"]] = rule["action"]
             if key not in merged or rule["action"] == "block":
                 merged[key] = rule
-    plan = {**roles, "rules": list(merged.values()), "versions": binding["policies"],
+    plan = {**roles, "owners": owners, "rules": list(merged.values()), "versions": binding["policies"],
             "guardrail": binding.get("guardrail"), "instructions": instructions}
     if binding.get("embedding"):
         profile = find(state["models"], binding["embedding"], "INVALID_EMBEDDING")
@@ -107,6 +111,15 @@ def apply(state, command):
         fields = command.model_dump(include={"rules", "category", "instruction"}, exclude_none=True)
         current["policies"].append({"id": key, "builtin": bool(family and family[0].get("builtin")),
                                     "name": family[0]["name"] if family else command.name, **fields})
+    elif kind == "archive":
+        key = command.policy
+        policy = find(current["policies"], key, "UNKNOWN_POLICY")
+        if command.archived == policy.get("archived", False):
+            raise Fault("NO_CHANGE")
+        bindings = [b for t in current["targets"] for b in [t["active"], *t["history"]]]
+        if command.archived and any(key in entry["policies"] for entry in [*bindings, *current.get("guardrails", [])]):
+            raise Fault("POLICY_IN_USE", 409)
+        policy["archived"] = command.archived
     elif kind == "guardrail":
         selected_policies(current, command.policies)
         guardrails = current.setdefault("guardrails", [])
@@ -208,6 +221,9 @@ def publish(state, command, production=False):
 
 
 def materialize(state, command):
+    if command.kind == "promote":
+        from .bundles import promote
+        return promote(state, command)
     if command.kind != "batch":
         return apply(state, command)
     updated = deepcopy(state)

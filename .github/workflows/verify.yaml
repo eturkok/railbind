@@ -32,6 +32,7 @@ jobs:
       - run: make setup
       - run: .venv/bin/python -c "import prometheus_client, psycopg_pool, yaml"
       - run: make lint
+      - run: .venv/bin/python scripts/policies.py validate deploy/policies/support.yaml
       - run: make quality
       - run: make package
       - name: Check tenant isolation, restore and two-site PostgreSQL failover over TLS

@@ -10,3 +10,12 @@
 @import './styles/details.css';
 @import './styles/playground.css';
 @import './styles/policies.css';
+
+.impact-table {
+  margin-top: 1rem;
+  overflow: auto;
+  max-height: 22rem;
+}
+.impact-table table { width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.impact-table :is(td, th) { padding: .7rem; text-align: end; }
+.impact-table :is(td, th):nth-child(-n+2) { text-align: start; }

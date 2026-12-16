@@ -84,6 +84,8 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
     async def boundary(request: Request, call_next):
         expensive = request.url.path.startswith(("/api/","/v1/"))
         if expensive and slots.locked():
+            if telemetry.enabled:
+                telemetry.overload.inc()
             return failure("OVERLOADED",429)
         try:
             if expensive:

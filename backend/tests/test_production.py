@@ -247,7 +247,7 @@ def test_external_pilot_client_and_receipt(tmp_path, monkeypatch):
     with pair(DSN, DSN) as (admin, runtime):
         calls = simulate_upstreams(monkeypatch)
         exercise(admin, runtime, calls)
-        clients = {"admin":admin, "maas":runtime, "mcp":runtime}
+        clients = {"admin":admin, "ai":runtime, "mcp":runtime}
         report = probe["run"](config, clients)
         assert report["catalog_revision"] == 9 and len(report["requests"]) == 7
         assert calls.count("192.0.2.22") == 1
@@ -255,7 +255,7 @@ def test_external_pilot_client_and_receipt(tmp_path, monkeypatch):
         with pytest.raises(probe["GateFailure"], match="visibility"):
             probe["run"](dict(config, visible_tools=["status","extra"]), clients)
     with pytest.raises(probe["GateFailure"], match="HTTPS"):
-        probe["validate"](dict(config, maas="http://other.example.org"))
+        probe["validate"](dict(config, ai="http://other.example.org"))
 
 
 def test_independent_dataset_gate_rejects_duplicates_drift_and_missed_blocks():
