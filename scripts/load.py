@@ -65,18 +65,21 @@ async def run(seconds, rate, two_sites=False):
 
         with app.state.store.connect() as db:
             audited = db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+            journaled = db.execute("""SELECT COUNT(*) FROM events e JOIN rb_outbox o
+                                      ON o.kind='decision' AND o.ref=e.trace
+                                      WHERE o.digest=rb_sha256(o.payload)""").fetchone()[0]
 
         def percentile(a, q):
             return round(sorted(a)[ceil(len(a) * q) - 1], 3)
 
         if fingerprint != source_hash():
             raise SystemExit("Runtime changed during benchmark")
-        report = {"version":app.version, "backend_sha256": fingerprint, "sites": sites, "audited":audited, "kind":"ASGI runtime + SQLite + local fixtures","python":platform.python_version(),
+        report = {"version":app.version, "backend_sha256": fingerprint, "sites": sites, "audited":audited,"journaled":journaled,"kind":"ASGI runtime + SQLite + local fixtures","python":platform.python_version(),
                   "requests":len(timings),"expected_rate":rate,"seconds":round(duration,2),
                   "unexpected_responses":errors, "schedule_lag_p95_ms":percentile(late,.95),
                   **{f"p{p}_ms":percentile(timings,p/100) for p in [50,95,99]}}
         print(json.dumps(report,indent=2))
-        if errors or report["p95_ms"] > 100 or audited != len(timings):
+        if errors or report["p95_ms"] > 100 or audited != len(timings) or journaled != audited:
             raise SystemExit(1)
 
 

@@ -48,7 +48,7 @@ psql -X -v ON_ERROR_STOP=1 -v admin_role=rb_admin -v runtime_role=rb_runtime \
   -d railbind -f deploy/postgres/grants.sql
 RAILBIND_DISPOSABLE_CI=1 .venv/bin/python backend/tests/test_production.py
 psql -X -v ON_ERROR_STOP=1 -v relay_role=rb_relay -d railbind -f deploy/postgres/relay.sql
-RAILBIND_DISPOSABLE_CI=1 .venv/bin/python -m pytest -q -v backend/tests/ci_journal.py backend/tests/ci_delivery_tls.py
+CI_OWNER_DSN="$RB_DATABASE" RAILBIND_DISPOSABLE_CI=1 .venv/bin/python -m pytest -q -v backend/tests/ci_journal.py backend/tests/ci_delivery_tls.py
 psql -X -v ON_ERROR_STOP=1 -v audit_reader=rb_reader -d railbind -f deploy/postgres/audit-reader.sql
 export RB_AUDIT_DSN="postgresql://rb_reader:$reader_pw$suffix"
 .venv/bin/python - <<'PYTEST'

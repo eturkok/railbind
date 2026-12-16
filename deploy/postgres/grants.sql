@@ -9,7 +9,7 @@ GRANT INSERT ON public.audit TO :"admin_role";
 REVOKE DELETE ON public.events FROM :"admin_role";
 GRANT SELECT, INSERT ON public.events TO :"admin_role";
 GRANT INSERT ON public.events TO :"runtime_role";
-GRANT INSERT (event_id,kind,ref,created_ms,request_id,payload,digest) ON public.rb_outbox TO :"admin_role", :"runtime_role";
+GRANT INSERT (event_id,kind,ref,created_ms,request_id,payload,digest,due_ms) ON public.rb_outbox TO :"admin_role", :"runtime_role";
 GRANT SELECT ON public.rb_outbox, public.rb_inflight TO :"admin_role";
 GRANT INSERT, DELETE ON public.rb_inflight TO :"runtime_role";
 GRANT SELECT (trace) ON public.rb_inflight TO :"runtime_role";

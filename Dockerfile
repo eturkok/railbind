@@ -1,4 +1,6 @@
-FROM node:26-bookworm-slim AS console
+ARG RB_NODE_IMAGE=node:26-bookworm-slim
+ARG RB_PYTHON_IMAGE=python:3.14-alpine
+FROM ${RB_NODE_IMAGE} AS console
 WORKDIR /app
 COPY web/package*.json web/
 RUN cd web && npm ci --no-fund --no-audit
@@ -9,7 +11,7 @@ COPY backend/railbind/seed.json backend/railbind/seed.json
 RUN cd web && npm run build
 
 # Keep the runtime small. No compiler, installer or build credentials are required at run time.
-FROM python:3.14-alpine AS python-base
+FROM ${RB_PYTHON_IMAGE} AS python-base
 RUN apk upgrade --no-cache
 
 FROM python-base AS packages

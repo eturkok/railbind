@@ -4,9 +4,8 @@ from time import perf_counter
 from starlette.requests import ClientDisconnect
 
 from .contracts import Fault
-from .wire_json import decode
-
 from .telemetry import emit
+from .wire_json import decode
 
 MAX_JSON = 1_000_000
 MAX_TRIAL = 7_500_000

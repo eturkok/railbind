@@ -38,9 +38,11 @@ def append(store, db, kind, record):
     ref = str(record.get("trace_id") or record.get("revision") or event_id)
     payload = json.dumps(fields, sort_keys=True, separators=(",", ":"), allow_nan=False)
     digest = sha256(payload.encode()).hexdigest()
-    store.run(db, """INSERT INTO rb_outbox(event_id,kind,ref,created_ms,request_id,payload,digest)
-                     VALUES (?,?,?,?,?,?,?)""",
-              (event_id, kind, ref, now_ms(), fields.get("request_id"), payload, digest))
+    created = now_ms()
+    # Schedule fresh work at the current time so overdue retries cannot starve.
+    store.run(db, """INSERT INTO rb_outbox(event_id,kind,ref,created_ms,request_id,payload,digest,due_ms)
+                     VALUES (?,?,?,?,?,?,?,?)""",
+              (event_id, kind, ref, created, fields.get("request_id"), payload, digest, created))
     return fields
 
 

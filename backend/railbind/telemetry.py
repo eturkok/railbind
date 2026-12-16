@@ -117,7 +117,7 @@ class Telemetry:
         self.decisions = Counter("railbind_decisions", "Committed decisions.",
                                  ["origin", "decision"], registry=registry)
         self.overload = Counter("railbind_overloads", "Concurrency limit rejections.", registry=registry)
-        self.errors = Counter("railbind_audit_failures", "Failed decision commits.", registry=registry)
+        self.errors = Counter("railbind_audit_failures", "Failed decision, intent or management writes.", registry=registry)
         self.shadow = Counter("railbind_shadow", "Candidate outcomes by enforced outcome.",
                               ["decision", "candidate"], registry=registry)
         self.revision = Gauge("railbind_catalog_revision", "Last validated catalog.", registry=registry)

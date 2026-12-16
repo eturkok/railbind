@@ -19,13 +19,18 @@ def certificates(folder):
         subprocess.run(["openssl", *args], cwd=folder, check=True, capture_output=True)
 
     openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=TestCA",
-            "-addext", "basicConstraints=critical,CA:TRUE", "-keyout", "ca.key", "-out", "ca.crt")
+            "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign",
+            "-addext", "subjectKeyIdentifier=hash", "-keyout", "ca.key", "-out", "ca.crt")
     for name, purpose in (("server", "serverAuth"), ("client", "clientAuth")):
         openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", f"/CN={name}",
                 "-keyout", name + ".key", "-out", name + ".csr")
-        Path(folder, "ext").write_text("subjectAltName=IP:127.0.0.1\nextendedKeyUsage=" + purpose + "\n")
+        Path(folder, "ext").write_text(
+            "subjectAltName=IP:127.0.0.1\nbasicConstraints=critical,CA:FALSE\n"
+            "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n"
+            "keyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=" + purpose + "\n")
         openssl("x509", "-req", "-days", "1", "-in", name + ".csr", "-CA", "ca.crt", "-CAkey",
                 "ca.key", "-CAcreateserial", "-extfile", "ext", "-out", name + ".crt")
+        openssl("verify", "-x509_strict", "-CAfile", "ca.crt", name + ".crt")
 
 
 def test_mtls_and_lost_receipt(tmp_path, monkeypatch):

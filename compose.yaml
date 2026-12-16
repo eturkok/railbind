@@ -1,7 +1,11 @@
 name: railbind
 x-app: &app
   image: railbind:0.10.0
-  build: .
+  build:
+    context: .
+    args:
+      RB_NODE_IMAGE: ${RB_NODE_IMAGE:-node:26-bookworm-slim}
+      RB_PYTHON_IMAGE: ${RB_PYTHON_IMAGE:-python:3.14-alpine}
   read_only: true
   tmpfs:
     - /tmp
@@ -16,7 +20,7 @@ x-app: &app
     retries: 5
 services:
   db:
-    image: postgres:17-alpine
+    image: ${RB_POSTGRES_IMAGE:-postgres:17-alpine}
     environment:
       POSTGRES_USER: railbind
       POSTGRES_DB: railbind

@@ -83,6 +83,7 @@ def test_missing_outcome_and_retention(store, monkeypatch):
     record = {**decision(), "tool_called": True, "tool": "status"}
     store.intent(record)
     monkeypatch.setattr(journal, "now_ms", lambda: 10**14)
+    monkeypatch.setattr(relay, "now_ms", lambda: 10**14)
     assert store.audit_status()["traces"] == [record["trace_id"]]
     token, items = relay.claim(store)
     assert "decision" not in json.loads(items[0][1])
@@ -201,3 +202,16 @@ def test_exact_lookup_outside_recent_window(tmp_path):
             assert result.is_success and "never export" not in result.text
             assert {m["record"]["event"] for m in result.json()["matches"]} == {"intent", "decision"}
         assert client.post("/api/audit/lookup", json={"identifier": "prefix"}).status_code == 422
+
+
+def test_due_retries_are_not_starved_by_new_arrivals(store, monkeypatch):
+    clock = [1000]
+    monkeypatch.setattr(journal, "now_ms", lambda: clock[0])
+    monkeypatch.setattr(relay, "now_ms", lambda: clock[0])
+    monkeypatch.setattr(relay, "BATCH", 1)
+    store.record(decision("a" * 32))
+    lease, rows = relay.claim(store)
+    relay.settle(store, lease, rows, {})
+    clock[0] += 4000
+    store.record(decision("b" * 32))
+    assert relay.claim(store)[1][0][0] == rows[0][0]

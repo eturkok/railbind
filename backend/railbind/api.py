@@ -155,8 +155,14 @@ def create_app(dsn: str | Path | None = None, mode: str | None = None) -> FastAP
         return failure("INVALID_REQUEST",422)
 
     @app.exception_handler(Fault)
-    async def fault(_, exc):
-        return failure(exc.code, exc.status, exc.trace)
+    async def fault(request, exc):
+        if (production and exc.code in {"DATABASE_UNAVAILABLE", "DATABASE_NOT_READY"}
+                and request.url.path in ("/api/action", "/api/drafts", "/api/drafts/discard")):
+            audit_failure(store, {"request_id": request_id.get()}, "management")
+        response = failure(exc.code, exc.status, exc.trace)
+        if exc.trace:
+            response.headers["X-Trace-Id"] = exc.trace
+        return response
 
     @app.get("/live")
     async def live():

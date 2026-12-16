@@ -14,7 +14,7 @@ from railbind.store import Store
 def test_postgres_delivery_and_grants():
     if os.getenv("RAILBIND_DISPOSABLE_CI") != "1":
         pytest.fail("Use the isolated PostgreSQL harness")
-    owner = os.environ["RB_DATABASE"]
+    owner = os.environ["CI_OWNER_DSN"]
     admin = Store(os.environ["CI_ADMIN_DSN"], "pilot", True, initialize=False)
     runtime = Store(os.environ["CI_RUNTIME_DSN"], "pilot", True, initialize=False)
     workers = [Store(os.environ["CI_RELAY_DSN"], "pilot", True, initialize=False) for _ in range(2)]
